@@ -575,8 +575,13 @@ def reveal_passages(workdir, kb, a, b, max_chapter, radius=1000, limit=6):
     if not na or not nb:
         return [], None, None
     pa, pb = name_pattern(na), name_pattern(nb)
+    start = max(kb.entities[a]["first_chapter"], kb.entities[b]["first_chapter"])
+    return passages_naming(workdir, pa, pb, range(start, max_chapter + 1), radius, limit), pa, pb
+
+
+def passages_naming(workdir, pa, pb, chapters, radius=1000, limit=6):
     found = []
-    for n in range(max(kb.entities[a]["first_chapter"], kb.entities[b]["first_chapter"]), max_chapter + 1):
+    for n in chapters:
         text = chapter_text(str(workdir), n)
         for m in pb.finditer(text):
             if pa.search(text[max(0, m.start() - radius):m.end() + radius]):
@@ -584,7 +589,7 @@ def reveal_passages(workdir, kb, a, b, max_chapter, radius=1000, limit=6):
                 break
         if len(found) >= limit:
             break
-    return found, pa, pb
+    return found
 
 
 def head_word(name):
@@ -688,6 +693,49 @@ def reveal_chapter(workdir, kb, by_entity, attached, a, b, info, window=1000):
     return variant or {"chapter": None, "quote": "", "basis": "unverified"}
 
 
+def late_joins(kb):
+    return [(owner, part) for owner, e in kb.entities.items() for part in e.get("absorbed", []) if part["first_chapter"] < part["chapter"]]
+
+
+def joined_earlier(workdir, kb, owner, part, window=1000):
+    parts = {name_key(n) for a in kb.entities[owner].get("absorbed", []) for n in [a["name"]] + a["aliases"]}
+    na = [part["name"]] + part["aliases"]
+    nb = apart(na, [n for n in names_of(kb.entities[owner]) if name_key(n) not in parts])[1]
+    if not nb:
+        return None
+    pa, pb = name_pattern(na), name_pattern(nb)
+    chapters = [n for n in range(part["first_chapter"], part["chapter"]) if n in kb.synopses]
+    passages = passages_naming(workdir, pa, pb, chapters)
+    if not passages:
+        return None
+
+    def problem(reply):
+        n = reply.get("chapter")
+        if n is None:
+            return None
+        if n not in chapters:
+            return f"chapter {n!r} is not one of the passages' chapters"
+        text = chapter_text(str(workdir), n)
+        found = locate_quote(text, str(reply.get("quote") or ""))
+        if not (found["ok"] and found["span"]):
+            return f"the quote is not one contiguous span of chapter {n}; copy one or two adjacent sentences exactly"
+        around = text[max(0, found["span"][0] - window):found["span"][1] + window]
+        if not (pa.search(around) and pb.search(around)):
+            return f"the text around the quote in chapter {n} does not name both {part['name']} and {owner}"
+        return None
+
+    try:
+        reply = cached_llm(workdir, "reveal", REVEAL_PROMPT.format(
+            type=kb.entities[owner]["type"], a=part["name"], b=owner,
+            passages="\n".join(f"- ch{p['chapter']}: \"{p['text']}\"" for p in passages)), check=problem)
+    except LLMError:
+        return None
+    if reply.get("chapter") is None:
+        return None
+    return {"name": part["name"], "into": owner, "chapter": reply["chapter"], "quote": str(reply.get("quote") or ""),
+            "read": part["chapter"]}
+
+
 def decide(workdir, kb, by_entity, attached, key, info):
     if info["rules"] == ["resemblance"]:
         a, b = info.get("subject", key)
@@ -710,8 +758,11 @@ def cmd_resolve(args):
         settled = {n for d in decisions if d["same"] and (d.get("revealed") or {}).get("basis") != "unverified"
                    for n in (d["a"], d["b"])}
         found = identify_descriptors(workdir, kb, by_entity, hedged_identities(kb, by_entity), settled, pool)
+        joins = [j for j in pool.map(lambda x: joined_earlier(workdir, kb, *x), late_joins(kb)) if j]
     decisions += [pair for pair in (i.pair() for i in found) if pair]
-    write_json(path, {"pairs": decisions})
+    write_json(path, {"pairs": decisions, "joins": joins})
+    for j in joins:
+        print(f"{'EARLIER':<34} {j['name']} -> {j['into']}: chapter {j['chapter']}, not {j['read']}")
     for d in decisions:
         verdict = f"ACCEPT -> {d['canonical']}" if d["same"] else f"POSSIBLY -> {d['b']}" if d.get("possibly") else "REJECT"
         print(f"{verdict:<34} [{d['type']}] {d['a']} <> {d['b']} ({d.get('source')}; {'; '.join(d.get('rules', []))}): {d['reason']}")

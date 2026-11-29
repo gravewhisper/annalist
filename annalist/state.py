@@ -586,6 +586,12 @@ class Knowledge:
         kinds = {self.entities[a]["type"], self.entities[b]["type"]}
         return bool(kinds & set(INDIVIDUALS)) and bool(kinds & self.power_types)
 
+    def join_early(self, joins, n):
+        for j in joins:
+            part, owner = self.resolve(j["name"]), self.resolve(j["into"])
+            if part and owner and part != owner and not self.kept_apart(part, owner):
+                self.merge(part, owner, n)
+
     def apply_merges(self, decisions, until=None, known=None):
         for d in decisions:
             revealed = d.get("revealed") or {"basis": "legacy", "chapter": None}
@@ -661,11 +667,15 @@ def load_states(workdir, until=None, merges=True, retypes=True, filled=tuple(FIL
     discovered_at = {}
     for e in read_json(Path(workdir) / "discover.json", {"entities": []})["entities"] if discovered else []:
         discovered_at.setdefault(e["chapter"], []).append(e)
+    joins = {}
+    for j in read_json(Path(workdir) / "merges.json", {}).get("joins", []) if merges else []:
+        joins.setdefault(j["chapter"], []).append(j)
     for path in state_paths(workdir):
         state = json.loads(path.read_text(encoding="utf-8"))
         if until is not None and state["chapter"] > until:
             break
         kb.apply(state)
+        kb.join_early(joins.get(state["chapter"], []), state["chapter"])
         kb.apply_events(state["chapter"], events.get(state["chapter"], []))
         for e in discovered_at.get(state["chapter"], []):
             if kb.resolve(e["name"], e.get("type") or "") is None:
