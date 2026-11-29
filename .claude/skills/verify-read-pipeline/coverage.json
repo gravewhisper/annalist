@@ -1,5 +1,5 @@
 {
-  "sync_commit": "7dfca13",
+  "sync_commit": "f53b0f4",
   "covers": [
     {
       "file": "annalist/read.py",
@@ -52,7 +52,7 @@
     {
       "file": "annalist/state.py",
       "function": "load_states",
-      "fingerprint": "0824af7754f7dbed",
+      "fingerprint": "4e295688d6431576",
       "model": "Loaded (every state file is applied as checked)"
     },
     {
