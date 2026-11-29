@@ -50,6 +50,12 @@ def speakers(kb):
 
 
 PERSON_WORDS = re.compile(r"\b(?:who|whose|whom|person|people|someone)\b", re.I)
+HOLDERS = re.compile(r"\b(?:to|by|for|among|between|with|on|upon|from)\s+(?:\w+\s+){0,2}?(?:people|persons?|someone)(?:\s+(?:who|whose|whom))?\b",
+                     re.I)
+
+
+def described_as_person(description):
+    return bool(PERSON_WORDS.search(HOLDERS.sub(" ", description)))
 
 
 EXAMPLES = re.compile(r"\b(?:such as|e\.g\.|for example|including)\b", re.I)
@@ -121,7 +127,7 @@ def book_problems(reply, kb, material=None, novel=None):
         if len(members) >= 3 and 2 * len(people) > len(members):
             problems.append(f'power type "{key}" holds people: {len(people)} of its {len(members)} entries so far speak in the story '
                             f'({", ".join(people[:5])}). A class of people is an extra field of the character, not a power type.')
-        elif PERSON_WORDS.search(str(t.get("description") or "")):
+        elif described_as_person(str(t.get("description") or "")):
             problems.append(f'power type "{key}" is described as a kind of person ("{t.get("description")}"). '
                             f"A class of people is an extra field of the character, not a power type.")
         if second_kind(str(t.get("description") or "")):

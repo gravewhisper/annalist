@@ -5,7 +5,7 @@ from .files import read_json, state_paths, write_json
 from .llm import cached_llm, LLMError
 from .names import name_key, names_of
 from .state import load_states
-from .survey import PERSON_WORDS, second_kind
+from .survey import described_as_person, second_kind
 from .template import BASE_TYPES, category_problems, PARENT_TYPES, written
 from .text import chapter_text
 
@@ -56,7 +56,7 @@ def new_type_problems(reply, kinds, added, entries, names, text):
             problems.append(f'new type "{t}" needs a parent, the general type it is a kind of: one of {", ".join(PARENT_TYPES)}.')
         if not spec["label"] or not written(spec["label"], text):
             problems.append(f'new type "{t}" needs a label the novel itself writes by this chapter, and "{spec["label"]}" is not one.')
-        if PERSON_WORDS.search(spec["description"]):
+        if described_as_person(spec["description"]):
             problems.append(f'new type "{t}" is described as a kind of person ("{spec["description"]}"). A class of people is not a type.')
         if second_kind(spec["description"]):
             problems.append(f'new type "{t}" is described as more than one kind of thing ("{spec["description"]}"); describe only the kind its name says.')

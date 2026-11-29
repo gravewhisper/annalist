@@ -146,6 +146,16 @@ class BookGenerationTest(unittest.TestCase):
         self.assertIn('power type "mutant" is described as a kind of person', book_problems(reply, Knowledge()))
         self.assertIsNone(book_problems(GOOD, Knowledge()))
 
+    def test_a_rank_type_that_says_who_holds_its_ranks_is_not_a_kind_of_person(self):
+        def rank(description):
+            return {**GOOD, "rank_word": "", "power_types": GOOD["power_types"] + [
+                {"type": "wick", "parent": "concept", "description": description}]}
+        for description in ("A named rank of the Lamp Order, such as Ember or Warden, given to people and harbour spirits alike",
+                            "A named rank of the Lamp Order held by people who passed the tide trial"):
+            self.assertIsNone(book_problems(rank(description), Knowledge()), description)
+        for description in ("A person who keeps one of the harbour lamps", "One of the people who keep the harbour lamps"):
+            self.assertIn('power type "wick" is described as a kind of person', book_problems(rank(description), Knowledge()))
+
 
     def test_a_type_described_as_its_own_kind_or_a_second_kind_is_rejected(self):
         def society(description):
