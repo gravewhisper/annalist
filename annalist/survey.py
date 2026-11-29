@@ -86,11 +86,12 @@ def field_name(raw):
 
 
 CAPITALIZED = re.compile(r"(?<![\w'’-])[A-Z][\w'’-]*[a-z][\w'’-]*")
+POSSESSIVE = re.compile(r"['’]s$")
 
 
 def unseen_names(texts, material):
     seen = material.lower()
-    names = {m.group(0).rstrip("'’-") for text in texts for m in CAPITALIZED.finditer(text)
+    names = {POSSESSIVE.sub("", m.group(0)).rstrip("'’-") for text in texts for m in CAPITALIZED.finditer(text)
              if text[:m.start()].rstrip()[-1:] not in ("", ".", "!", "?", ":", ";", '"', "“", "(")}
     def found(word):
         return any(re.search(rf"(?<!\w){re.escape(form)}(?!\w)", seen) for form in {word.lower(), word.lower().removesuffix("s")})
