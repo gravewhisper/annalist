@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from annalist.files import read_jsonl, write_json
-from annalist.ladders import generate_ladder
+from annalist.ladders import generate_ladder, ladder_needed
 from annalist.pages import PageName, group_titles
 from annalist.state import Knowledge
 from tests.test_build import LATER_REPLIES, MiniBuild, plan_rows, ran, ROOT, site_views
@@ -283,6 +283,27 @@ class LadderSpecMaterialTest(unittest.TestCase):
         self.assertIn("Circle 1, Circle 9", calls[0]["error"])
         self.assertIsNone(calls[1]["error"])
         self.assertEqual(ladder["note"], shown["note"])
+
+    def test_a_book_with_a_rank_type_is_asked_again_when_it_answers_no_ladder(self):
+        book = {"title": "Wicks", "backend": {"name": "fake", "script": "script.json"}, "rank_word": "wick",
+                "power_system": "Keepers of the harbour lamps rise through named wicks, from Ember to Warden.",
+                "power_types": {"wick": {"parent": "concept", "description": "a named rank of the lamp keepers, such as Ember or Warden"}}}
+        shared = {"shape": "shared", "step_type": "wick", "rank": "order", "direction": "ascending",
+                  "note": "Every keeper climbs the same wicks, from Ember to Warden."}
+        self.assertTrue(ladder_needed({**book, "ladder": None}))
+        self.assertFalse(ladder_needed({**book, "rank_word": "", "ladder": None}))
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {k: v for k, v in os.environ.items()
+                                                                           if not k.startswith("ANNALIST_")}, clear=True):
+            write_json(Path(tmp) / "book.json", {**book, "ladder": None})
+            write_json(Path(tmp) / "script.json", {"replies": [{"purpose": "ladder-spec", "reply": {"ladder": None}},
+                                                               {"purpose": "ladder-spec", "reply": {"ladder": shared}}]})
+            generate_ladder(tmp)
+            calls = read_jsonl(Path(tmp) / "calls.jsonl")
+            stored = json.loads((Path(tmp) / "book.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(calls), 2)
+        self.assertIn('"wick" holds the named ranks', calls[0]["error"])
+        self.assertEqual(stored["ladder"], shared)
+        self.assertFalse(ladder_needed(stored))
 
 
 if __name__ == "__main__":

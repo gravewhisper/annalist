@@ -97,7 +97,8 @@ def ladder_problems(reply, power_types, material=None, rank=None):
         return 'reply has no "ladder" key.'
     ladder = reply["ladder"]
     if ladder is None:
-        return None
+        return (f'ladder is null, but "{rank}" holds the named ranks of the order, so they form a ladder; give its shape with step_type '
+                f'"{rank}".') if rank else None
     if not isinstance(ladder, dict):
         return "ladder must be an object or null."
     if shape_of(ladder) not in SHAPE_SPECS:
@@ -126,7 +127,7 @@ def generate_ladder(workdir):
     book = read_json(path, {})
     types = book_types(book.get("power_types"))
     spec = None
-    if len(types) >= 2:
+    if len(types) >= 2 or rank_type(book):
         prompt = LADDER_SPEC_PROMPT.format(power_system=book.get("power_system") or "(none described)",
                                            types="\n".join(f"- {t}: {d['description']}" for t, d in types.items()))
 
