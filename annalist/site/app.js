@@ -70,6 +70,8 @@ const live = id => {
 };
 const vis = e => !!e && e.first <= S.n && live(e.id) === e.id;
 const pageIds = id => [id, ...(D.parts[id] || []).filter(p => live(p) === id)];
+const firstSeen = e => Math.min(...pageIds(e.id).map(p => D.byId[p].first));
+const introduced = (lo, hi) => D.entities.filter(e => vis(e) && !minor(e) && firstSeen(e) >= lo && firstSeen(e) <= hi);
 const visAliases = e => until(e.aliases).map(a => a.name);
 const nameAt = (e, c) => e.name_chapter <= c ? e.name : e.aliases.find(a => (a.shown ?? a.chapter) <= c)?.name;
 function displayName(e, among) {
@@ -346,7 +348,7 @@ function chapterCard(c, full) {
 
 function entRow(e, extra, among) {
   const l = lede(e);
-  return `<li><span class="ch">Ch ${e.first}</span>${entLink(e.id, among)}<span class="badge">${esc(e.type)}</span>${extra || ''}<span class="sum">${esc(l.text)}</span></li>`;
+  return `<li><span class="ch">Ch ${firstSeen(e)}</span>${entLink(e.id, among)}<span class="badge">${esc(e.type)}</span>${extra || ''}<span class="sum">${esc(l.text)}</span></li>`;
 }
 
 const FEATURE = {pool: 12, leads: 6};
@@ -755,7 +757,7 @@ function renderChapter(n) {
   n = +n;
   const c = D.ch[n];
   if (!c || n > S.n) return `<h1>Chapter ${n}</h1><p class="muted">This chapter is past chapter ${S.n}. Move the slider forward to read its synopsis.</p>`;
-  const intro = D.entities.filter(e => e.first === n && !minor(e));
+  const intro = introduced(n, n);
   const raised = D.questions.filter(q => q.chapter === n);
   const answered = D.questions.filter(q => q.resolved?.chapter === n && solved(q));
   const facts = D.facts.filter(f => f.chapter === n);
@@ -777,7 +779,7 @@ function renderVolume(id) {
   const arcs = v.arcs.filter(a => a.start <= S.n);
   const events = until(v.key_events);
   const deaths = until(v.deaths);
-  const intro = D.entities.filter(e => e.first >= v.from && e.first <= Math.min(v.to, S.n) && !minor(e));
+  const intro = introduced(v.from, Math.min(v.to, S.n));
   const chars = intro.filter(e => e.type === 'character');
   const powers = intro.filter(e => D.power.has(e.type));
   const arcHtml = arcs.map(a => {

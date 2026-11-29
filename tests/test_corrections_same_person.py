@@ -144,6 +144,20 @@ class SamePersonBuild(unittest.TestCase):
         self.assertIn("The archivist was a young woman", after["livia-hale"])
         self.assertIn("white scar", after["livia-hale"].lower())
 
+    def test_a_joined_entry_is_introduced_once_at_the_chapter_its_first_name_appeared(self):
+        volume = self.wiki["volumes"][0]["id"]
+        views = [f"{page}@{n}" for n in (3, 5) for page in ("chapter:1", "chapter:2", "chapter:3", f"volume:{volume}")]
+        html = site_views(self.book.workdir / "site" / "data" / "wiki.json", *views)
+        introduced = {view: [(int(ch), name) for ch, name in re.findall(r'<li><span class="ch">Ch (\d+)</span><a[^>]*>([^<]+)</a>', html[view])]
+                      for view in views}
+        people = lambda view: [row for row in introduced[view] if row[1] in ("Livia Hale", "Sister Wren", "Odile Marr", "Bram Ostrow")]
+        self.assertEqual(people("chapter:3@3"), [(3, "Sister Wren")])
+        self.assertEqual(people(f"volume:{volume}@3"), [(1, "Odile Marr"), (1, "Bram Ostrow"), (2, "Livia Hale"), (3, "Sister Wren")])
+        self.assertEqual(people("chapter:1@5"), [(1, "Odile Marr")])
+        self.assertEqual(people("chapter:2@5"), [(2, "Livia Hale")])
+        self.assertEqual(people("chapter:3@5"), [])
+        self.assertEqual(people(f"volume:{volume}@5"), [(1, "Odile Marr"), (2, "Livia Hale")])
+
     def test_a_bad_quote_or_an_unknown_name_is_skipped_with_a_warning(self):
         self.assertIn("warning: correction Captain Fenn.same_as ch5 has no quote found in that chapter, skipped", self.export.stdout)
         self.assertIn("warning: corrections.json names 'The Bespectacled Stranger', which matches no entry, skipped", self.export.stdout)
