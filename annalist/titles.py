@@ -93,6 +93,12 @@ def revealed_name(name, aliases, words):
     return min(found, default=None, key=rank)
 
 
+def usual_spelling(name, aliases, texts):
+    forms = [name] + [a for a in aliases if spelling_variant(a["name"], name["name"])]
+    seen = uses({a["name"] for a in forms}, texts)
+    return max((a for a in forms if len(set(seen[a["name"]])) >= 2), key=lambda a: len(seen[a["name"]]), default=name)
+
+
 def page_title(name, aliases, own_texts, texts, share=0.1):
     forms = {name, *aliases} | {x for f in [name, *aliases] for x in longer_forms(f, own_texts)}
     family = {f for f in forms if f == name or fuller(f, name) or spelling_variant(f, name)}

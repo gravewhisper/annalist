@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from .files import read_json, state_paths
 from .names import name_key, parse_aliases, written_summary
 from .text import chapter_text, verified_quotes
-from .titles import common_name, page_title, revealed_name
+from .titles import common_name, page_title, revealed_name, usual_spelling
 
 
 def mentions(names, text):
@@ -173,10 +173,12 @@ def page_name(e, seen, blurbs, own_facts, texts, words, registry, absorbed, show
     if real is None and e["type"] == "character":
         best = common_name(shown_name, [a["name"] for a in aliases if a["name"] in own_names], texts, words, bool(e.get("absorbed")))
         real = next((a for a in aliases if a["name"] == best), None)
-    if real:
-        aliases = [a for a in aliases if a["name"] != real["name"]] + [{"name": shown_name, "chapter": name_seen}]
-        shown_name, name_seen = real["name"], real["chapter"]
-    page = PageName(e["name"], shown_name, name_seen, first, sorted(aliases, key=lambda a: (a["chapter"], a["name"] != e["name"])))
+    named = real and usual_spelling(real, aliases, texts)
+    if named:
+        aliases = [a for a in aliases if a["name"] != named["name"]] + [{"name": shown_name, "chapter": name_seen}]
+        shown_name, name_seen = named["name"], named["chapter"]
+    aliases = sorted(aliases, key=lambda a: (a is not real, a["chapter"], a["name"] != e["name"]))
+    page = PageName(e["name"], shown_name, name_seen, first, aliases)
     return page.titled(e["title"]) if e.get("title") else page
 
 

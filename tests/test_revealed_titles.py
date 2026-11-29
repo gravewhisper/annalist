@@ -13,6 +13,7 @@ from annalist.render import cmd_render
 
 CHAPTER = ("Ilka met the warden at the gate, and the warden was silent. The lantern bearer spoke with a bodyguard, and the bodyguard "
            "nodded. The word warden is common here, and every warden and bodyguard knows it. The Warden rank is old. Corvin Hale bowed to Sarenne. The harbor slept and the harbor woke while the Harbor waited. "
+           "Ysolda rode in grey. Ysolde laughed, and Ysolde sang, and Ysolde slept. "
            "Mirela Danescu read the tide for a reader, and Madam Mirela said the tide reader must rest. Oskar trimmed the lamp "
            "while the lamp warden slept. Brenna Stone sat on a stone, and the stone was cold as any stone. ")
 
@@ -25,11 +26,14 @@ def seed(root):
                  {"name": "Warden", "type": "rank", "aliases": []},
                  {"name": "Tide Reader expert", "type": "character", "aliases": []},
                  {"name": "Lamp warden by the stair", "type": "character", "aliases": []},
-                 {"name": "Keeper in the cellar", "type": "character", "aliases": []}],
-             2: [{"name": "Tide Reader expert", "type": "character", "aliases": ["Mirela", "Madam Mirela", "Tide Reader Madam Mirela"]},
+                 {"name": "Keeper in the cellar", "type": "character", "aliases": []},
+                 {"name": "Rider in grey", "type": "character", "aliases": []}],
+             2: [{"name": "Rider in grey", "type": "character", "aliases": ["Ysolda"]},
+                 {"name": "Tide Reader expert", "type": "character", "aliases": ["Mirela", "Madam Mirela", "Tide Reader Madam Mirela"]},
                  {"name": "Lamp warden by the stair", "type": "character", "aliases": ["Lamp Warden Oskar", "Oskar"]},
                  {"name": "Keeper in the cellar", "type": "character", "aliases": ["Brenna", "Brenna Stone"]}],
-             3: [{"name": "Lantern bearer in the crypt", "type": "character", "aliases": ["Corvin Hale", "Corvin"]},
+             3: [{"name": "Rider in grey", "type": "character", "aliases": ["Ysolde"]},
+                 {"name": "Lantern bearer in the crypt", "type": "character", "aliases": ["Corvin Hale", "Corvin"]},
                  {"name": "Miss Bodyguard", "type": "character", "aliases": ["Sarenne", "Miss Sarenne"]},
                  {"name": "The Harbor", "type": "character", "aliases": ["Mr. Harbor"]}],
              4: [{"name": "Mr. Q", "type": "character", "aliases": ["Warden"]},
@@ -66,6 +70,11 @@ class RevealedTitles(unittest.TestCase):
         self.assertEqual(pages[("Corvin Hale", "character")].get("named_from"), 3)
         self.assertTrue(pages[("Corvin Hale", "character")].get("nameless"))
         self.assertNotIn("named_from", pages[("Keeper in the cellar", "character")] if ("Keeper in the cellar", "character") in pages else {})
+
+    def test_a_revealed_name_is_titled_by_the_spelling_the_book_uses_most_and_the_first_spelling_stands_in_before_it(self):
+        page = self.pages()[("Ysolde", "character")]
+        self.assertEqual((page["name_chapter"], page["named_from"]), (3, 2))
+        self.assertEqual(page["aliases"], [{"name": "Ysolda", "chapter": 2}, {"name": "Rider in grey", "chapter": 1}])
 
     def test_page_with_absorbed_descriptor_takes_the_real_name(self):
         page = self.pages()[("Sarenne", "character")]

@@ -20,6 +20,7 @@ from .state import load_states
 from .status import named_characters, spoken_appearances, stated_appearances
 from .template import book_types, Types, written
 from .text import mention_quote
+from .titles import spelling_variant
 
 SITE = Path(__file__).resolve().parent / "site"
 THEMES = Path(__file__).resolve().parent / "themes"
@@ -283,7 +284,7 @@ def build(workdir, theme):
 
     for record in out_entities:
         if record.get("nameless") and not is_stub({"name": record["name"]}):
-            record["named_from"] = record["name_chapter"]
+            record["named_from"] = min([record["name_chapter"]] + [a["chapter"] for a in record["aliases"] if spelling_variant(a["name"], record["name"])])
     return kb.problems + missed, {
         "book": {"title": title, "max": last,
                  "public_domain": book.get("public_domain") is True, "theme": book.get("theme") or stored_theme(title),
