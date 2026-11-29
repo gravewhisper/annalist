@@ -156,6 +156,11 @@ class BookGenerationTest(unittest.TestCase):
         for description in ("A person who keeps one of the harbour lamps", "One of the people who keep the harbour lamps"):
             self.assertIn('power type "wick" is described as a kind of person', book_problems(rank(description), Knowledge()))
 
+    def test_a_type_refused_as_a_kind_of_person_is_told_how_to_keep_named_ranks(self):
+        reply = {**GOOD, "power_types": [{"type": "wick", "parent": "concept", "description": "Someone who has reached a named rank"}]}
+        self.assertIn("If its entries are the named ranks themselves, keep the type, set rank_word, and describe the ranks",
+                      book_problems(reply, Knowledge()))
+
 
     def test_a_type_described_as_its_own_kind_or_a_second_kind_is_rejected(self):
         def society(description):

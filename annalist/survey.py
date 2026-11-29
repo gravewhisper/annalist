@@ -129,7 +129,8 @@ def book_problems(reply, kb, material=None, novel=None):
                             f'({", ".join(people[:5])}). A class of people is an extra field of the character, not a power type.')
         elif described_as_person(str(t.get("description") or "")):
             problems.append(f'power type "{key}" is described as a kind of person ("{t.get("description")}"). '
-                            f"A class of people is an extra field of the character, not a power type.")
+                            f"A class of people is an extra field of the character, not a power type. If its entries are the named ranks "
+                            f"themselves, keep the type, set rank_word, and describe the ranks, not the people who hold them.")
         if second_kind(str(t.get("description") or "")):
             problems.append(f'power type "{key}" is described as more than one kind of thing ("{t.get("description")}"), so it would take '
                             f"in entries its name does not cover; describe only the kind its name says.")
