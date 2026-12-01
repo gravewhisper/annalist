@@ -248,8 +248,8 @@ class CodeChangeTest(unittest.TestCase):
         self.book.close()
 
     def test_a_change_to_a_stages_code_reruns_it_and_the_stages_whose_inputs_it_changes(self):
-        self.book.edit_code("resolve.py", 'write_json(path, {"pairs": decisions})',
-                            'write_json(path, {"pairs": decisions, "rules": 2})')
+        self.book.edit_code("resolve.py", 'write_json(path, {"pairs": decisions, "joins": joins})',
+                            'write_json(path, {"pairs": decisions, "joins": joins, "rules": 2})')
         rebuilt = self.book.build()
         self.assertEqual(plan_rows(rebuilt.stdout)["resolve"], "run: code changed")
         self.assertEqual(plan_rows(rebuilt.stdout)["retype"], "done")
