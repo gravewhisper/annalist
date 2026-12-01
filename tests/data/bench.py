@@ -29,6 +29,7 @@ BOOKS = {
     "eyre": {"gutenberg": 1260, "to": 13, "stresses": "first-person narrator, a stranger named later"},
     "cristo": {"gutenberg": 1184, "to": 16, "stresses": "prisoner numbers as names, a father under another surname"},
     "pride": {"gutenberg": 1342, "to": 12, "stresses": "sisters who share 'Miss Bennet', titles, marriages"},
+    "weir": {"file": "weir.epub", "to": 14, "stresses": "made up to plant known failures: personas, secret names, false deaths"},
 }
 
 
@@ -38,6 +39,8 @@ if PRIVATE.exists():
 
 
 def epub(name):
+    if BOOKS[name].get("file"):
+        return DATA / BOOKS[name]["file"]
     return Path(BOOKS[name]["epub"]) if BOOKS[name].get("private") else CACHE / f"{name}.epub"
 
 

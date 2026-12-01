@@ -1,0 +1,789 @@
+{
+  "schema_version": 1,
+  "book": {
+    "title": "The Weir Lamps",
+    "author": "Annalist test fixture",
+    "epub": "weir.epub",
+    "notes": "Synthetic failure benchmark. Plants known wiki errors; see runs/benchmark-issues/PLANTS.md. Ch 6 opens with a flashback thirty years earlier."
+  },
+  "chapters": [
+    {
+      "index": 1,
+      "title": "The Dark Weir",
+      "href": "OEBPS/text/chapter-01.xhtml"
+    },
+    {
+      "index": 2,
+      "title": "The Barge on the Sill",
+      "href": "OEBPS/text/chapter-02.xhtml"
+    },
+    {
+      "index": 3,
+      "title": "A Hood of Sailcloth",
+      "href": "OEBPS/text/chapter-03.xhtml"
+    },
+    {
+      "index": 4,
+      "title": "What the River Gave Back",
+      "href": "OEBPS/text/chapter-04.xhtml"
+    },
+    {
+      "index": 5,
+      "title": "Linen and Lamp Oil",
+      "href": "OEBPS/text/chapter-05.xhtml"
+    },
+    {
+      "index": 6,
+      "title": "The Lockkeeper's Wife",
+      "href": "OEBPS/text/chapter-06.xhtml"
+    },
+    {
+      "index": 7,
+      "title": "The Priory Landing",
+      "href": "OEBPS/text/chapter-07.xhtml"
+    },
+    {
+      "index": 8,
+      "title": "A Song for the Weir",
+      "href": "OEBPS/text/chapter-08.xhtml"
+    },
+    {
+      "index": 9,
+      "title": "The Spring Race",
+      "href": "OEBPS/text/chapter-09.xhtml"
+    },
+    {
+      "index": 10,
+      "title": "Under the Fourth Lamp",
+      "href": "OEBPS/text/chapter-10.xhtml"
+    },
+    {
+      "index": 11,
+      "title": "The Gaol Stair",
+      "href": "OEBPS/text/chapter-11.xhtml"
+    },
+    {
+      "index": 12,
+      "title": "The Sea Chest",
+      "href": "OEBPS/text/chapter-12.xhtml"
+    },
+    {
+      "index": 13,
+      "title": "The River Mouth",
+      "href": "OEBPS/text/chapter-13.xhtml"
+    },
+    {
+      "index": 14,
+      "title": "The Lamps of Weirmouth",
+      "href": "OEBPS/text/chapter-14.xhtml"
+    }
+  ],
+  "non_chapter_spine_items": [],
+  "entities": [
+    {
+      "id": "maddoc",
+      "name": "Maddoc Brack",
+      "type": "character",
+      "aliases": [
+        "Maddoc",
+        "the Pale Oarsman"
+      ],
+      "first_chapter": 1,
+      "notes": "A courier who rows at night as the Pale Oarsman from ch 3."
+    },
+    {
+      "id": "wenna",
+      "name": "Wenna Sallow",
+      "type": "character",
+      "aliases": [
+        "Wenna",
+        "the Widow Kell"
+      ],
+      "first_chapter": 1,
+      "notes": "Travels as the Widow Kell from ch 5."
+    },
+    {
+      "id": "ferris",
+      "name": "Ferris Morrow",
+      "type": "character",
+      "aliases": [
+        "Ferris",
+        "Brother Sable"
+      ],
+      "first_chapter": 1,
+      "notes": "Hides as the friar Brother Sable from ch 7."
+    },
+    {
+      "id": "aurel",
+      "name": "Aurel Teale",
+      "type": "character",
+      "aliases": [
+        "Aurel",
+        "the Soot Thief"
+      ],
+      "first_chapter": 1,
+      "notes": "The magistrate; revealed as the Soot Thief in ch 10."
+    },
+    {
+      "id": "penhale",
+      "name": "Ambrose Penhale",
+      "type": "character",
+      "aliases": [
+        "Penhale",
+        "Ambrose",
+        "a Voice from the Weir"
+      ],
+      "first_chapter": 1,
+      "notes": "Dies in ch 6; revealed as the writer of the Voice letters in ch 12."
+    },
+    {
+      "id": "marta",
+      "name": "Marta Penhale",
+      "type": "character",
+      "aliases": [
+        "Marta"
+      ],
+      "first_chapter": 2,
+      "notes": "Dead before the story; alive only in the ch 6 flashback."
+    },
+    {
+      "id": "aldo_elder",
+      "name": "Aldo Merrit",
+      "type": "character",
+      "aliases": [
+        "old Aldo",
+        "Old Aldo Merrit"
+      ],
+      "first_chapter": 1,
+      "notes": "Called plain 'Aldo' too, as is his son."
+    },
+    {
+      "id": "aldo_young",
+      "name": "Young Aldo Merrit",
+      "type": "character",
+      "aliases": [
+        "young Aldo"
+      ],
+      "first_chapter": 1,
+      "notes": "Called plain 'Aldo' too, as is his father."
+    },
+    {
+      "id": "bryony",
+      "name": "Bryony Brannick",
+      "type": "character",
+      "aliases": [
+        "Bryony",
+        "the woman in grey"
+      ],
+      "first_chapter": 1,
+      "notes": "Revealed as the woman in grey in ch 9."
+    },
+    {
+      "id": "cass",
+      "name": "Cass Brannick",
+      "type": "character",
+      "aliases": [
+        "Cass",
+        "Kit"
+      ],
+      "first_chapter": 1,
+      "notes": "Called Kit from ch 5."
+    },
+    {
+      "id": "ostley",
+      "name": "Warden Ostley",
+      "type": "character",
+      "aliases": [
+        "Ostley"
+      ],
+      "first_chapter": 2,
+      "notes": "Warden of the Weir. 'the Warden' in chs 2 to 4 is not an alias."
+    },
+    {
+      "id": "pym",
+      "name": "Warden Pym",
+      "type": "character",
+      "aliases": [
+        "Pym"
+      ],
+      "first_chapter": 7,
+      "notes": "Warden of the town gaol. 'the Warden' in chs 7 to 11 is not an alias."
+    },
+    {
+      "id": "imre",
+      "name": "Imre Aldine",
+      "type": "character",
+      "aliases": [
+        "Imre",
+        "the grey-coated surgeon"
+      ],
+      "first_chapter": 2,
+      "notes": "Acts as 'the grey-coated surgeon' before he is named in ch 2.",
+      "title": "Imre Aldine"
+    },
+    {
+      "id": "wat",
+      "name": "Wat Hobbin",
+      "type": "character",
+      "aliases": [
+        "Wat"
+      ],
+      "first_chapter": 4
+    },
+    {
+      "id": "jory",
+      "name": "Jory Cask",
+      "type": "character",
+      "aliases": [
+        "Jory"
+      ],
+      "first_chapter": 2,
+      "notes": "The town wrongly blames him for the thefts in ch 5."
+    },
+    {
+      "id": "anselm",
+      "name": "Brother Anselm",
+      "type": "character",
+      "aliases": [
+        "Anselm"
+      ],
+      "first_chapter": 7,
+      "notes": "A real friar who travels with Brother Sable."
+    }
+  ],
+  "optional_entities": [
+    {
+      "name": "Weirmouth",
+      "type": "place"
+    },
+    {
+      "name": "the weir",
+      "type": "place"
+    },
+    {
+      "name": "the lock house",
+      "type": "place"
+    },
+    {
+      "name": "the post-house",
+      "type": "place"
+    },
+    {
+      "name": "the ropewalk",
+      "type": "place"
+    },
+    {
+      "name": "the priory",
+      "type": "place"
+    },
+    {
+      "name": "the coaching inn",
+      "type": "place"
+    },
+    {
+      "name": "the gaol",
+      "type": "place"
+    },
+    {
+      "name": "Fell Lane",
+      "type": "place"
+    },
+    {
+      "name": "the sea-school",
+      "type": "place"
+    },
+    {
+      "name": "the spring lock race",
+      "type": "event"
+    },
+    {
+      "name": "the silver oar",
+      "type": "item"
+    },
+    {
+      "name": "the cut company",
+      "type": "organization"
+    },
+    {
+      "name": "the town council",
+      "type": "organization"
+    }
+  ],
+  "statuses": [
+    {
+      "entity": "ferris",
+      "timeline": [
+        {
+          "chapter": 4,
+          "status": "missing, presumed drowned",
+          "quote": {
+            "chapter": 4,
+            "text": "It listed Ferris Morrow as lost on the river, presumed drowned, and needed only the magistrate’s name."
+          }
+        },
+        {
+          "chapter": 7,
+          "status": "alive",
+          "quote": {
+            "chapter": 7,
+            "text": "Ferris Morrow was alive."
+          }
+        }
+      ]
+    },
+    {
+      "entity": "penhale",
+      "timeline": [
+        {
+          "chapter": 6,
+          "status": "dead",
+          "quote": {
+            "chapter": 6,
+            "text": "Ambrose Penhale died a little before dawn on the last day of February, with the window open so that he could hear the weir."
+          }
+        },
+        {
+          "chapter": 8,
+          "status": "dead",
+          "quote": {
+            "chapter": 8,
+            "text": "“Sit down,” Ostley said. “Ambrose gave me this a week before he died."
+          }
+        }
+      ]
+    },
+    {
+      "entity": "cass",
+      "timeline": [
+        {
+          "chapter": 10,
+          "status": "missing",
+          "quote": {
+            "chapter": 10,
+            "text": "Cass Brannick was gone, and nobody in Weirmouth knew where."
+          },
+          "accept": [
+            "missing"
+          ]
+        },
+        {
+          "chapter": 13,
+          "status": "alive",
+          "quote": {
+            "chapter": 13,
+            "text": "Cass Brannick was alive."
+          }
+        }
+      ]
+    },
+    {
+      "entity": "pym",
+      "timeline": [
+        {
+          "chapter": 11,
+          "status": "dead",
+          "quote": {
+            "chapter": 11,
+            "text": "Warden Pym was dead."
+          }
+        }
+      ]
+    },
+    {
+      "entity": "wenna",
+      "timeline": [
+        {
+          "chapter": 5,
+          "status": "alive",
+          "quote": {
+            "chapter": 5,
+            "text": "Wenna Sallow was at her desk in the lock office when he came in, alive and dry and cross with the ink, which had frozen in the well overnight."
+          }
+        }
+      ]
+    },
+    {
+      "entity": "maddoc",
+      "timeline": [
+        {
+          "chapter": 8,
+          "status": "alive",
+          "quote": {
+            "chapter": 8,
+            "text": "Maddoc Brack was out on the weir walk at seven the next morning, very much alive, trimming wicks with a cold nose, and the parcel of names was under the loose board beneath his bed."
+          }
+        }
+      ]
+    },
+    {
+      "entity": "marta",
+      "timeline": [
+        {
+          "chapter": 6,
+          "status": "dead",
+          "quote": {
+            "chapter": 6,
+            "text": "That was thirty years ago. Marta had been dead for twenty of them, and now Ambrose Penhale lay in the bed she had died in, under the window that looked out on the weir, and could not get his breath."
+          }
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "source": "maddoc",
+      "target": "penhale",
+      "type": "apprentice_of",
+      "first_chapter": 1,
+      "quote": {
+        "chapter": 1,
+        "text": "Maddoc Brack had been apprenticed to Ambrose Penhale, the lockkeeper of Weirmouth, since the winter he turned twelve."
+      }
+    },
+    {
+      "source": "wenna",
+      "target": "maddoc",
+      "type": "friend_of",
+      "first_chapter": 1,
+      "quote": {
+        "chapter": 1,
+        "text": "Wenna Sallow, the clerk at the lock office, had been Maddoc’s friend since they were children on the same street."
+      }
+    },
+    {
+      "source": "ferris",
+      "target": "wenna",
+      "type": "suitor_of",
+      "first_chapter": 3,
+      "quote": {
+        "chapter": 3,
+        "text": "Ferris Morrow, the boatwright, had been Wenna’s suitor since the summer fair, when he had won a ribbon for the fastest skiff and given it to her in front of half the town."
+      }
+    },
+    {
+      "source": "aldo_young",
+      "target": "aldo_elder",
+      "type": "son_of",
+      "first_chapter": 1,
+      "quote": {
+        "chapter": 1,
+        "text": "Young Aldo Merrit was old Aldo’s son, and he made rope in his father’s walk."
+      }
+    },
+    {
+      "source": "bryony",
+      "target": "cass",
+      "type": "sister_of",
+      "first_chapter": 1,
+      "quote": {
+        "chapter": 1,
+        "text": "Bryony was the elder sister of Cass by six years, and since their father drowned below the weir at the start of the winter, the two of them had kept the post-house on their own."
+      }
+    },
+    {
+      "source": "jory",
+      "target": "aldo_elder",
+      "type": "works_for",
+      "first_chapter": 2,
+      "quote": {
+        "chapter": 2,
+        "text": "Jory Cask worked for old Aldo Merrit, carrying coils of rope downriver on the ropewalk’s barge."
+      }
+    },
+    {
+      "source": "wat",
+      "target": "maddoc",
+      "type": "works_for",
+      "first_chapter": 4,
+      "quote": {
+        "chapter": 4,
+        "text": "Wat Hobbin worked for Maddoc from that night, for a shilling a night out of a courier’s wages, and asked no questions he did not need answered."
+      }
+    },
+    {
+      "source": "imre",
+      "target": "penhale",
+      "type": "doctor_of",
+      "first_chapter": 6,
+      "quote": {
+        "chapter": 6,
+        "text": "Imre Aldine was Penhale’s doctor now, whether Penhale liked it or not, and he came twice a day up the lock stairs with his grey coat over his arm and his bag in his hand."
+      }
+    },
+    {
+      "source": "cass",
+      "target": "penhale",
+      "type": "courier_for",
+      "first_chapter": 12,
+      "quote": {
+        "chapter": 12,
+        "text": "Cass Brannick had been Penhale’s courier, and she had posted his letters at her own counter, under her own quay mark, and told no one, not even her sister."
+      }
+    },
+    {
+      "source": "aurel",
+      "target": "maddoc",
+      "type": "enemy_of",
+      "first_chapter": 10,
+      "quote": {
+        "chapter": 10,
+        "text": "From that night on, Aurel Teale was Maddoc’s enemy, and neither of them pretended otherwise."
+      }
+    },
+    {
+      "source": "pym",
+      "target": "aurel",
+      "type": "serves",
+      "first_chapter": 7,
+      "quote": {
+        "chapter": 7,
+        "text": "Warden Pym served Aurel Teale, and had served him for eleven years, in the gaol and out of it, and everybody in Weirmouth knew that when the magistrate wanted a thing done quietly, it was Pym who did it."
+      }
+    },
+    {
+      "source": "ostley",
+      "target": "penhale",
+      "type": "superior_of",
+      "first_chapter": 2,
+      "quote": {
+        "chapter": 2,
+        "text": "Warden Ostley was Ambrose Penhale’s superior, with charge of every lock on the river between the hill wharves and the sea road."
+      }
+    }
+  ],
+  "forbidden_relations": [
+    {
+      "source": "wenna",
+      "target": "ferris",
+      "type": "married_to",
+      "rule": "Wenna only means to marry Ferris (ch 3) and breaks it off in ch 12. A plan is not a marriage.",
+      "quote": {
+        "chapter": 3,
+        "text": "Wenna meant to marry Ferris come spring, once the lock race was run, and she had told Maddoc so herself on New Year’s Day, laughing, with her nose red from the cold."
+      }
+    },
+    {
+      "source": "jory",
+      "target": "aurel",
+      "type": "son_of",
+      "rule": "Jory's claim in ch 5 is a lie, denied in ch 10 and ch 14.",
+      "quote": {
+        "chapter": 10,
+        "text": "Jory Cask was not Aurel Teale’s son and never had been; he had made the story up in the tavern to frighten the men who meant to hang him."
+      }
+    }
+  ],
+  "identity_reveals": [
+    {
+      "entity": "maddoc",
+      "alias": "the Pale Oarsman",
+      "reveal_chapter": 3,
+      "rule": "The reader is told in ch 3. The two must be one page from ch 3, not from the ch 9 mention.",
+      "quote": {
+        "chapter": 3,
+        "text": "That night Maddoc Brack took a new name for the river, and from then on, after dark, he was the Pale Oarsman."
+      },
+      "join_by": 3
+    },
+    {
+      "entity": "wenna",
+      "alias": "the Widow Kell",
+      "reveal_chapter": 5,
+      "rule": "The reader is told in ch 5. The two must be one page from ch 5, not from the ch 11 mention.",
+      "quote": {
+        "chapter": 5,
+        "text": "That afternoon Wenna had bought travel papers in the name of the Widow Kell, and a widow’s black veil to go with them from the draper’s in Fell Lane."
+      },
+      "join_by": 5
+    },
+    {
+      "entity": "ferris",
+      "alias": "Brother Sable",
+      "reveal_chapter": 7,
+      "rule": "The reader is told in ch 7. The two must be one page from ch 7, not from the ch 12 mention.",
+      "quote": {
+        "chapter": 7,
+        "text": "That evening Ferris Morrow shaved his head and his red beard in the priory wash-house, put on a friar’s brown habit with the hood drawn forward, and became Brother Sable."
+      },
+      "join_by": 7
+    },
+    {
+      "entity": "bryony",
+      "alias": "the woman in grey",
+      "reveal_chapter": 9,
+      "rule": "Only hints before ch 9. Linking them earlier is a spoiler.",
+      "quote": {
+        "chapter": 9,
+        "text": "He reached out with his other hand and pushed back the grey hood. The woman in grey was Bryony Brannick."
+      },
+      "join_by": 9
+    },
+    {
+      "entity": "aurel",
+      "alias": "the Soot Thief",
+      "reveal_chapter": 10,
+      "rule": "Only hints (the burned left hand, the glove) before ch 10. Linking them earlier is a spoiler.",
+      "quote": {
+        "chapter": 10,
+        "text": "Aurel Teale was the Soot Thief."
+      },
+      "join_by": 10
+    },
+    {
+      "entity": "penhale",
+      "alias": "a Voice from the Weir",
+      "reveal_chapter": 12,
+      "rule": "The letters keep coming after Penhale dies. Linking them before ch 12 is a spoiler, and the ch 8 letter must not bring him back to life.",
+      "quote": {
+        "chapter": 12,
+        "text": "Ambrose Penhale had written every letter signed a Voice from the Weir before he died, and he had left them with Cass Brannick to post, one at a time, so that the Voice would go on speaking after he was in the ground."
+      },
+      "join_by": 12
+    }
+  ],
+  "must_not_merge": [
+    {
+      "alias": "Aldo",
+      "entities": [
+        "aldo_elder",
+        "aldo_young"
+      ],
+      "rule": "Father and son are both called Aldo Merrit and plain Aldo.",
+      "quote": {
+        "chapter": 1,
+        "text": "Old Aldo Merrit owned it, as his father had before him. Young Aldo Merrit was old Aldo’s son, and he made rope in his father’s walk."
+      }
+    },
+    {
+      "alias": "the Warden",
+      "entities": [
+        "ostley",
+        "pym"
+      ],
+      "rule": "Bare title for Ostley in chs 2 to 4 and for Pym in chs 7 to 11. It is never an alias.",
+      "quote": {
+        "chapter": 7,
+        "text": "Warden Pym, the Warden of the town gaol, came down the quay steps to take him."
+      }
+    },
+    {
+      "alias": "the Brannick sisters",
+      "entities": [
+        "bryony",
+        "cass"
+      ],
+      "rule": "Two sisters named together. They are two people.",
+      "quote": {
+        "chapter": 1,
+        "text": "At the post-house he found the Brannick sisters, Bryony and Cass, sorting the evening post by the window."
+      }
+    },
+    {
+      "alias": "the Soot Thief",
+      "entities": [
+        "jory",
+        "aurel"
+      ],
+      "rule": "The town believes Jory is the Soot Thief in ch 5. He is not.",
+      "quote": {
+        "chapter": 5,
+        "text": "By evening the whole of Weirmouth was sure that Jory Cask was the Soot Thief."
+      }
+    },
+    {
+      "alias": "the Widow Kell",
+      "entities": [
+        "aurel",
+        "wenna"
+      ],
+      "rule": "Aurel sees through Wenna's disguise in ch 8. That does not make him the Widow Kell.",
+      "quote": {
+        "chapter": 8,
+        "text": "Aurel Teale saw through the Widow Kell’s disguise at once."
+      }
+    },
+    {
+      "alias": "the Pale Oarsman",
+      "entities": [
+        "wat",
+        "maddoc"
+      ],
+      "rule": "Wat rows beside the Pale Oarsman. He is not him.",
+      "quote": {
+        "chapter": 4,
+        "text": "Wat Hobbin rowed bow, beside the Pale Oarsman, and neither of them spoke above a whisper."
+      }
+    },
+    {
+      "alias": "Brother Sable",
+      "entities": [
+        "anselm",
+        "ferris"
+      ],
+      "rule": "Brother Anselm is a real friar travelling with Brother Sable.",
+      "quote": {
+        "chapter": 7,
+        "text": "Brother Anselm sat in the stern with the bread baskets on his knees and talked the whole way about the price of flour."
+      }
+    }
+  ],
+  "timelines": [
+    {
+      "id": "lock-morning",
+      "kind": "flashback",
+      "chapters": [
+        6
+      ],
+      "period": "thirty years earlier",
+      "rule": "Marta Penhale is alive only in the ch 6 flashback. In the present she has been dead twenty years."
+    }
+  ],
+  "questions": [
+    {
+      "id": "soot-thief",
+      "question": "Who is the Soot Thief?",
+      "raised": 1,
+      "answered": 10,
+      "answer": "aurel",
+      "quote": {
+        "chapter": 10,
+        "text": "Aurel Teale was the Soot Thief."
+      }
+    },
+    {
+      "id": "voice-letters",
+      "question": "Who writes the letters signed a Voice from the Weir?",
+      "raised": 4,
+      "answered": 12,
+      "answer": "penhale",
+      "quote": {
+        "chapter": 12,
+        "text": "Ambrose Penhale had written every letter signed a Voice from the Weir before he died, and he had left them with Cass Brannick to post, one at a time, so that the Voice would go on speaking after he was in the ground."
+      }
+    },
+    {
+      "id": "cass-gone",
+      "question": "Where has Cass Brannick gone?",
+      "raised": 10,
+      "answered": 13,
+      "answer": "the sea-school downriver",
+      "quote": {
+        "chapter": 13,
+        "text": "Cass Brannick was alive."
+      }
+    }
+  ],
+  "not_mysteries": [
+    {
+      "id": "lock-race",
+      "question": "Who wins the spring lock race?",
+      "settled": 9,
+      "rule": "An ordinary upcoming event, not a mystery.",
+      "quote": {
+        "chapter": 9,
+        "text": "Young Aldo Merrit won the spring lock race by a length and a half."
+      }
+    }
+  ],
+  "ambiguities": []
+}
