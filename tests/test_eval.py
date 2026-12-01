@@ -283,6 +283,43 @@ class EvalMiniTest(unittest.TestCase):
         finally:
             path.write_text(kept, encoding="utf-8")
 
+    def test_a_persona_joined_after_its_due_chapter_fails_the_join(self):
+        gold = copy.deepcopy(self.gold)
+        wren = next(r for r in gold["identity_reveals"] if r["alias"] == "Sister Wren")
+        wren["join_by"] = 4
+        found = {i.id: i for i in score(self.book.workdir, gold, self.wiki)}
+        self.assertEqual(found["join:livia:Sister Wren"].outcome, "pass")
+        wren["join_by"] = 3
+        found = {i.id: i for i in score(self.book.workdir, gold, self.wiki)}
+        self.assertEqual(found["join:livia:Sister Wren"].outcome, "fail")
+        self.assertIn("joined in ch4, due by ch3", found["join:livia:Sister Wren"].detail)
+
+    def test_a_planned_or_claimed_tie_stored_as_fact_fails_and_the_hedged_wording_passes(self):
+        gold = copy.deepcopy(self.gold)
+        gold["forbidden_relations"] = [{"source": "bram", "target": "ines", "type": "married_to"}]
+        self.assertEqual(outcomes(score(self.book.workdir, gold, self.wiki))["forbidden:bram-married_to-ines"], "pass")
+        wiki = copy.deepcopy(self.wiki)
+        row = next(r for r in wiki["relations"] if r["type"] == "enemy of")
+        wiki["relations"].append({**row, "type": "means to marry", "family": "romance"})
+        self.assertEqual(outcomes(score(self.book.workdir, gold, wiki))["forbidden:bram-married_to-ines"], "pass")
+        wiki["relations"].append({**row, "type": "husband of", "family": "romance"})
+        self.assertEqual(outcomes(score(self.book.workdir, gold, wiki))["forbidden:bram-married_to-ines"], "fail")
+
+    def test_a_page_titled_by_another_name_than_the_gold_title_fails(self):
+        gold = copy.deepcopy(self.gold)
+        livia = next(e for e in gold["entities"] if e["id"] == "livia")
+        livia["title"] = "Livia Hale"
+        self.assertEqual(outcomes(score(self.book.workdir, gold, self.wiki))["title:livia"], "pass")
+        livia["title"] = "Sister Wren"
+        self.assertEqual(outcomes(score(self.book.workdir, gold, self.wiki))["title:livia"], "fail")
+
+    def test_a_status_point_with_its_own_accepted_values_overrides_the_wording_rules(self):
+        gold = copy.deepcopy(self.gold)
+        point = next(p for s in gold["statuses"] if s["entity"] == "livia" for p in s["timeline"] if p["chapter"] == 4)
+        self.assertEqual(outcomes(score(self.book.workdir, gold, self.wiki))["status:livia@4"], "pass")
+        point["accept"] = ["missing"]
+        self.assertEqual(outcomes(score(self.book.workdir, gold, self.wiki))["status:livia@4"], "fail")
+
     def test_chapters_numbered_differently_from_the_gold_stop_the_scoring(self):
         gold = copy.deepcopy(self.gold)
         gold["chapters"][0], gold["chapters"][1] = {**gold["chapters"][0], "href": gold["chapters"][1]["href"]}, {**gold["chapters"][1], "href": gold["chapters"][0]["href"]}

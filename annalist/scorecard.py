@@ -352,6 +352,59 @@ def reveal_items(gold, wiki, match):
     return items
 
 
+def join_items(gold, wiki, match):
+    items = []
+    for r in gold.data.get("identity_reveals", []):
+        if not r.get("join_by"):
+            continue
+        gid, alias, due = r["entity"], r["alias"], r["join_by"]
+        home = match.home.get(gid)
+        iid = f"join:{gid}:{alias}"
+        evidence = [f"due by ch{due}", f"gold page: {wiki.label(home) if home else 'not in the wiki'}"]
+        linked = next((n for n in range(1, wiki.chapters[-1] + 1) if home and wiki.visible(home, n) and leak(wiki, home, n, [alias])), None)
+        if linked is None:
+            items.append(Item("joins", iid, "fail", "never joined", evidence))
+        elif linked > due:
+            items.append(Item("joins", iid, "fail", f"joined in ch{linked}, due by ch{due}", evidence))
+        else:
+            items.append(Item("joins", iid, "pass", f"joined in ch{linked}", evidence))
+    return items
+
+
+HEDGES = re.compile(r"\b(intend|plan|mean|hope|want|wish|claim|pretend|rumou?r|suspect|believ|alleg|propos)")
+
+
+def forbidden_relation_items(gold, wiki, match, readings):
+    items = []
+    for r in gold.data.get("forbidden_relations", []):
+        iid = f"forbidden:{r['source']}-{r['type']}-{r['target']}"
+        a, b = match.home.get(r["source"]), match.home.get(r["target"])
+        evidence = [f"forbidden: {r['source']} {r['type']} {r['target']}"]
+        if not a or not b or a == b:
+            items.append(Item("forbidden_relations", iid, "not_scored", "an end is missing or both ends share a page", evidence))
+            continue
+        bad = [x for x in wiki.rows(a, b) if states_the_tie(r["type"], x, readings) and not HEDGES.search(wording_key(x["type"]))]
+        evidence += [f"ch{x['chapter']}: {wiki.all[x['source']]['name']} {x['type']} {wiki.all[x['target']]['name']}" for x in bad]
+        items.append(Item("forbidden_relations", iid, "fail" if bad else "pass", "stored as fact" if bad else "not stored", evidence))
+    return items
+
+
+def title_items(gold, wiki, match):
+    items = []
+    for gid, g in gold.entities.items():
+        if not g.get("title"):
+            continue
+        home = match.home.get(gid)
+        iid = f"title:{gid}"
+        if home is None:
+            items.append(Item("titles", iid, "fail", "entity not in the wiki", []))
+            continue
+        shown = wiki.entities[home]["name"]
+        ok = match_key(shown) == match_key(g["title"])
+        items.append(Item("titles", iid, "pass" if ok else "fail", f"titled \"{shown}\", want \"{g['title']}\"", [f"wiki {wiki.label(home)}"]))
+    return items
+
+
 def reader_page(gold, wiki, home, gid, n):
     name, aliases = gold.keys(gid)
     pages = [p for p in [home] + [x["id"] for x in wiki.parts.get(home, [])] if wiki.visible(p, n)]
@@ -374,7 +427,7 @@ def status_items(gold, wiki, match):
             n, want = point["chapter"], point["status"]
             iid = f"status:{gid}@{n}"
             evidence = [f"gold ch{n}: {want}" + (f" [{point['timeline_id']}]" if point.get("timeline_id") else "")]
-            accepted = accepted_statuses(want)
+            accepted = point.get("accept") or accepted_statuses(want)
             if eid is None:
                 items.append(Item("statuses", iid, "fail", "entity not in the wiki", evidence))
                 continue
@@ -438,7 +491,8 @@ def relation_items(gold, wiki, match, readings):
     return recall + early
 
 
-SECTIONS = ("chapters", "entities", "precision", "forbidden_merges", "reveals", "early_relations", "statuses", "relations")
+SECTIONS = ("chapters", "entities", "precision", "forbidden_merges", "reveals", "joins", "early_relations", "statuses", "relations",
+            "forbidden_relations", "titles")
 
 
 def score(workdir, gold_data, wiki_data):
@@ -447,7 +501,9 @@ def score(workdir, gold_data, wiki_data):
     if all(i.outcome == "pass" for i in items):
         match = Match(gold, wiki)
         items += entity_items(gold, wiki, match) + precision_items(gold, wiki, match) + merge_items(gold, wiki, match)
-        items += reveal_items(gold, wiki, match) + status_items(gold, wiki, match) + relation_items(gold, wiki, match, read_families(workdir))
+        readings = read_families(workdir)
+        items += reveal_items(gold, wiki, match) + join_items(gold, wiki, match) + status_items(gold, wiki, match)
+        items += relation_items(gold, wiki, match, readings) + forbidden_relation_items(gold, wiki, match, readings) + title_items(gold, wiki, match)
     return items
 
 
