@@ -15,11 +15,12 @@ This directory is the maintained source for verifying what Annalist users see an
 These come from the mini book's scripted replies, so they are stable:
 
 - Chapter titles: 1 The Missing Page, 2 Nine Winters Ago, 3 The Abbey Stair, 4 Two Names, 5 The Salt Ledger.
-- Livia Hale (`c7d047a4`) first appears in chapter 2.
+- Livia Hale (`c7d047a4`) first appears in chapter 2. From chapter 4 she has the aliases Sister Wren and Wren.
 - Sister Wren (`cecc664a`) appears in chapter 3. Chapter 4 reveals that she is Livia Hale, so from chapter 4 her page shows as Livia Hale.
 - Tomas Hale (`75fbf6e4`) is alive through chapter 2 and dead from chapter 3.
 - Captain Fenn (`51177f54`) first appears in chapter 3.
-- At chapter 3 there are 8 open mysteries. At chapter 5 all 8 are resolved.
+- At chapter 3 there are 8 open mysteries, all Cliffhangers. At chapter 4, 6 are open and 2 resolved. At chapter 5 all 8 are resolved.
+- The build produces no Needs checking rows, no leads, no ladder, and one volume.
 
 ## Driving conventions
 
@@ -50,10 +51,11 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 ## Features
 
 - [Spoiler slider](./spoiler-slider.md): the chapter slider, step buttons, `[` and `]` keys, URL chapter, "Not yet introduced", and identity reveals.
-- [Search](./search.md): header search by name or alias, keyboard open with `/` and `Enter`, and spoiler-safe matches.
-- [Entry page](./entry-page.md): infobox, dated status, connections, the Facts, Relations, and Mysteries tabs, and quotes.
-- [Mysteries](./mysteries.md): open, leads, and resolved filters, the answers, and how they change with the chapter.
-- [Graph](./graph.md): the Characters, Connected?, Storyline, Matrix, Factions, and Family tabs, the legend switches, and re-centring.
-- [Build and CLI](./build-cli.md): `build --dry-run`, `build`, `verify`, `export --public`, and `corrections.json`.
+- [Search](./search.md): fuzzy header search by name or alias, keyboard open with `/` and `Enter`, closing, and spoiler-safe matches.
+- [Entry page](./entry-page.md): infobox, dated status, Connections, the Profile, Facts, Relations, and Mysteries tabs, Contents, quotes, and merged pages.
+- [Mysteries](./mysteries.md): the Open, Leads, Resolved, and End of book filters, tiers, the answers, the entry tab, chapter pages, and how they change with the chapter.
+- [Graph](./graph.md): the Characters, Connected?, Storyline, Matrix, and data-dependent tabs, Whole book, the legend switches, and re-centring.
+- [Build and CLI](./build-cli.md): `build --dry-run`, `build`, `verify`, `export --public`, `corrections.json`, `apply`, and `eval`.
+- [Reader notes](./reader-notes.md): `annalist serve` with `review_tools`, the Report a problem button, `api/notes`, and the Needs checking page.
 
-Not yet mapped: the Chapters list and chapter pages (`p=chapters`, `p=ch:N`), the volume page (`p=v:the-salt-ledger`), category pages (`p=cat:<type>`), the theme toggle, the mobile menu, `annalist eval`, and `review.md`.
+Not yet mapped: the Chapters list and chapter pages beyond their mysteries sections (`p=chapters`, `p=ch:N`), the volume page (`p=v:the-salt-ledger`), category pages beyond opening an entry (`p=cat:<type>`, with its Table and List views), the theme toggle, the mobile menu, the hover card on linked names, the home page's featured panels, and `review.md`.

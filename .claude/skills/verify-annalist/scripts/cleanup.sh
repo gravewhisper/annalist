@@ -12,7 +12,7 @@ case "$R" in "$ROOT"/runs/verify-annalist/*) ;; *) echo "refusing: $R is outside
 
 if [[ -n "${PID:-}" ]]; then
   cmd="$(tr '\0' ' ' </proc/"$PID"/cmdline 2>/dev/null || true)"
-  if [[ "$cmd" == *http.server*"$RUN/site"* ]]; then
+  if [[ "$cmd" == *http.server*"$RUN/site"* || "$cmd" == *"annalist serve $RUN --port $PORT"* ]]; then
     kill "$PID" && echo "stopped server pid $PID (port $PORT)"
   elif [[ -n "$cmd" ]]; then
     echo "pid $PID is not our server ($cmd); left it running"

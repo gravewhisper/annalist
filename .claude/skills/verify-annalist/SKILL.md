@@ -1,6 +1,6 @@
 ---
 name: verify-annalist
-description: Prove Annalist behavior end to end without LLM spend. Builds the five-chapter test book (tests/data/mini.epub) with the fake backend, serves the spoiler-safe wiki site on a private port, and drives it in headless Chromium (slider, search, entry pages, mysteries, graph) plus the CLI (build --dry-run, verify, export, corrections). Use after changing annalist/site/ or any pipeline stage, before claiming a UI or build change works, or when asked to screenshot or check the wiki.
+description: Prove Annalist behavior end to end without LLM spend. Builds the five-chapter test book (tests/data/mini.epub) with the fake backend, serves the spoiler-safe wiki site on a private port, and drives it in headless Chromium (slider, search, entry pages, mysteries, graph, reader notes) plus the CLI (build --dry-run, verify, export, corrections, apply, eval). Use after changing annalist/site/ or any pipeline stage, before claiming a UI or build change works, or when asked to screenshot or check the wiki.
 ---
 
 # Verify Annalist
@@ -29,14 +29,15 @@ S=.claude/skills/verify-annalist/scripts
 ## Launch
 
 ```sh
-$S/launch.sh [RUN_ID] [--epub PATH] [--no-serve]
+$S/launch.sh [RUN_ID] [--epub PATH] [--no-serve] [--review]
 ```
 
 - Creates `runs/verify-annalist/<RUN_ID>/` (default RUN_ID is a timestamp) and points `runs/verify-annalist/latest` at it.
 - `seed.py` writes `work/run/script.json` (the scripted replies from `tests/test_build.build_script`, the same ones the test suite uses) and `work/run/book.json` with `{"backend": {"name": "fake", "script": "script.json"}}`.
 - Runs `python3 -m annalist build tests/data/mini.epub work/run --yes`, with every `ANNALIST_*` variable unset. The log goes to `evidence/build.log`. This takes about 1 second.
 - Serves `work/run/site` with `python3 -m http.server --bind 127.0.0.1` on a free port.
-- Writes `state.env` with `RUN_ID ROOT R WORK RUN EVIDENCE BUILD_SHA PORT PID BASE`. Load it with `. runs/verify-annalist/latest/state.env`.
+- With `--review`, `book.json` also sets `"review_tools": true`, and the site is served by `python3 -m annalist serve work/run --port PORT` instead, so the Report a problem button, `api/notes`, and the Needs checking page work. Use it for `features/reader-notes.md`. Everything else behaves the same.
+- Writes `state.env` with `RUN_ID ROOT R WORK RUN EVIDENCE REVIEW BUILD_SHA PORT PID BASE`. Load it with `. runs/verify-annalist/latest/state.env`.
 - Prints the run dir and exits 0 only when `BASE/data/wiki.json` answers. Exits 2 if the build failed (tail of `build.log` on stderr) and 3 if the server never answered.
 
 Ready means the site answers, and the first `goto` step in `drive.mjs` waits until the app has rendered (`#nlab` filled). A served `wiki.json` alone does not prove the app loaded. The app can still fail in JS, and `drive.mjs` reports that under `errors`.
@@ -56,14 +57,15 @@ $S/doctor.sh [RUN_DIR]        # default runs/verify-annalist/latest
 It checks that:
 
 - the site was built;
-- the PID in `state.env` is our `http.server` serving our site dir on our port;
+- the PID in `state.env` is our `http.server` serving our site dir on our port, or our `annalist serve` on our run and port;
 - `ss` shows that PID owns the port;
 - `wiki.json` is the 5-chapter mini book;
-- the served `app.js`, `app.css`, and `index.html` are byte-identical to `annalist/site/`;
-- every row in `calls.jsonl` used the fake backend at no cost;
+- with `--review`, `api/notes` answers and `wiki.json` carries `review_tools` and `checks`;
+- the served `app.js` and `app.css` are byte-identical to `annalist/site/`, and `index.html` is too once the `?v=` version stamps and the `data-wiki` attribute that `export` adds are removed;
+- every row in `calls.jsonl` used the fake backend with no `total_cost_usd`;
 - at least 8 GB of memory is free.
 
-It also warns when HEAD or uncommitted changes under `annalist/` differ from the build. Exits 1 on any `FAIL`.
+It also warns when `annalist/`, committed or not, differs from the commit the build ran on. Commits that touch only other paths do not warn. Exits 1 on any `FAIL`.
 
 ## Drive
 
@@ -96,16 +98,18 @@ Selectors are Playwright selectors. Prefer these stable handles, in this order:
   - `home`
   - `chapters` and `ch:<n>`
   - `v:the-salt-ledger`
-  - `mysteries`, filtered with `&m=open`, `&m=partial`, or `&m=resolved`
+  - `mysteries`, filtered with `&m=open`, `&m=partial`, `&m=resolved`, or `&m=end`
   - `cat:<type>`
-  - `e:<entity id>`, with `&tab=facts`, `&tab=relations`, or `&tab=mysteries`
-  - `graph`, plus `graph:path`, `graph:story`, `graph:matrix`, `graph:factions`, `graph:family`
+  - `e:<entity id>`, with `&tab=profile`, `&tab=facts`, `&tab=relations`, or `&tab=mysteries`
+  - `graph`, plus `graph:all`, `graph:path`, `graph:story`, `graph:matrix`, `graph:factions`, `graph:family`, and, when the book has the data, `graph:ladder`, `graph:places`, `graph:masks`; most take a trailing `:<id>`, and `graph:path` takes `:<id>~<id>`
+  - `checks`, the Needs checking page
 
   URL-encode `:` as `%3A`.
 - **Header ids and labels.**
   - `#q` (searchbox "Search"), `#results [data-res]` (search hits), `#nlab` (current chapter number), `#n` (range slider), `#ctitle` (chapter title).
   - `role=button[name="Previous chapter"]` and `role=button[name="Next chapter"]`.
   - `role=button[name="Toggle light and dark theme"]` and `role=button[name="Menu"]`.
+  - `#report` ("Report a problem", hidden unless served by `annalist serve` with review tools), `role=dialog[name="Report a problem"]`, and `#reporttext`.
 - **Sidebar.** `.side a` links: `Home`, `Chapters`, `Mysteries`, `Graph`, and one per volume and category.
 - **Main.** `#main h1` (page title), `.infobox` (entry infobox table), `[data-tab]` (entry tabs), `[data-go]` (in-app links).
 - **Graph.** `role=switch[name=...]`, `role=button[name="<Name>, character"]`, `role=searchbox[name="Centre on an entry"]`, and `role=complementary[name="Legend and filters"]`.
@@ -122,6 +126,7 @@ Mini-book ids, for direct `goto`:
 | Sister Wren | `cecc664a` | 3; shows as Livia Hale from 4 |
 | Captain Fenn | `51177f54` | 3 |
 | Salt Ledger | `a4de7284` | 1 |
+| Sister Agathe | `8b02448a` | 2 |
 
 The ids are digests of the build. If they stop resolving, which shows as "Not yet introduced" at chapter 5, read them again with `python3 -c "import json;[print(e['id'],e['name']) for e in json.load(open('$RUN/site/data/wiki.json'))['entities']]"`.
 
@@ -154,7 +159,7 @@ Proof standards:
 - **Check the side effect too.** For the CLI, also inspect the files written: `wiki.json` keys, `site/text/`, `calls.jsonl`. For the site, record the hash change and the persisted chapter.
 - **Every spoiler claim needs a negative check.** Use an `absent` or `expect ...|Not yet introduced` at a chapter before the fact appears, as well as a positive check after it.
 - **Don't trust a dry run by its name.** `build --dry-run` is proven to write nothing by `ls`-ing the target dir afterwards (see `features/build-cli.md`).
-- **The fake backend is a legitimate boundary.** It replaces the LLM at the backend layer that production also goes through. Its replies are canned, so this skill proves pipeline plumbing and site behavior, not extraction quality. Quality is `annalist eval`, which costs money.
+- **The fake backend is a legitimate boundary.** It replaces the LLM at the backend layer that production also goes through. Its replies are canned, so this skill proves pipeline plumbing and site behavior, not extraction quality. Quality is a real build scored with `annalist eval`. Scoring against a gold file is free; only its judge options (`--relation-sample`, `--reader-key`) call a model.
 
 ## Cleanup
 
@@ -162,8 +167,8 @@ Proof standards:
 $S/cleanup.sh [RUN_DIR]       # default runs/verify-annalist/latest
 ```
 
-- Kills only the PID in `state.env`, and only if its command line is our `http.server` on our site dir.
-- Deletes `work/`: the build, the stub, and the server log.
+- Kills only the PID in `state.env`, and only if its command line is our `http.server` on our site dir or our `annalist serve` on our run.
+- Deletes `work/`: the build, the stub, the server log, and any `reader-notes.jsonl`.
 - Strips `PID`, `PORT`, and `BASE` from `state.env`.
 - Keeps `evidence/` and lists it.
 - Refuses any dir outside `runs/verify-annalist/`.
