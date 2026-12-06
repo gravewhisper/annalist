@@ -14,7 +14,10 @@ from .text import chapter_text, locate_quote
 
 POSSESSION = ("One who takes over, controls, possesses, or inhabits another being (a possessed host, a puppet or marionette) or impersonates "
               "another real person is not that other, and neither is one who meets, resembles, serves, recognizes, or is mistaken for them. "
-              "A body that a being possesses, controls, or descends into as a vessel is not that being either.")
+              "A body that a being possesses, controls, or descends into as a vessel is not that being either. "
+              "A rank, title, office, or position, including one that someone can become, take, or inherit, is not a being who holds, "
+              "seeks, or once held it, even when the text names the being by it; a title and a being are one only when the title is "
+              "just a name for that one being and no one else can hold it.")
 
 
 SEARCHES = 7

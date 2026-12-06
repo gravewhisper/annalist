@@ -49,7 +49,9 @@ CHAPTERS = {
         "Isolde Fane read the harbour notice aloud. The body found tangled in kelp beneath the pier was Corwin Ashby, who wore "
         "a silver earring.\n\n"
         "The tarnished key from the boathouse was the Harbour Key, lost for a generation.\n\n"
-        "The moor killer was the Black Shuck, a hound the size of a calf that the shepherds had feared for years.\n"),
+        "The moor killer was the Black Shuck, a hound the size of a calf that the shepherds had feared for years.\n\n"
+        "A masked patron paid for the lamps along the pier and hoped to win the seat of the Tide Warden. The ferrymen sang "
+        "\"The masked patron, the Tide Warden, keeper of the lamps!\"\n"),
 }
 
 UNREAD = {7: ("The Tide", "More kelp washed under the pier, and the drowned sailor was Isolde Fane's brother, said the gossip.\n")}
@@ -61,6 +63,10 @@ def person(name, summary):
 
 def thing(name, summary):
     return {"name": name, "type": "artifact", "aliases": [], "summary": summary}
+
+
+def title(name, summary):
+    return {"name": name, "type": "concept", "aliases": [], "summary": summary}
 
 
 def beast(name, summary):
@@ -125,7 +131,9 @@ EXTRACTIONS = {
     6: {"entities": [person("Isolde Fane", "The innkeeper's daughter, who hums an old tune."),
                      person("Corwin Ashby", "A seaman lost in spring, found beneath the pier tangled in kelp, wearing a silver earring."),
                      thing("Harbour Key", "A key lost for a generation."),
-                     beast("Black Shuck", "A hound the size of a calf that the shepherds feared.")],
+                     beast("Black Shuck", "A hound the size of a calf that the shepherds feared."),
+                     person("Masked patron", "A patron who pays for the pier lamps and hopes to become Tide Warden."),
+                     title("Tide Warden", "The seat of keeper of the harbour lamps, which the masked patron hopes to win.")],
         "facts": [fact("Corwin Ashby", "Corwin Ashby's body was found beneath the pier, tangled in kelp, with his silver earring.",
                        "The body found tangled in kelp beneath the pier was Corwin Ashby, who wore a silver earring.")]},
 }
@@ -137,7 +145,9 @@ COMPASS_QUOTE = "The brass compass was the Wayfinder, its case only polished new
 VESSEL_QUOTE = "The Night Mother had descended into the pale lady as a vessel, and the Night Mother looked out through her eyes."
 KEY_QUOTE = "The tarnished key from the boathouse was the Harbour Key, lost for a generation."
 SHUCK_QUOTE = "The moor killer was the Black Shuck, a hound the size of a calf that the shepherds had feared for years."
+WARDEN_QUOTE = "The ferrymen sang \"The masked patron, the Tide Warden, keeper of the lamps!\""
 VESSEL_REASON = "The lady is only the vessel the Night Mother descended into."
+SEAT_REASON = "The patron only seeks the seat of Tide Warden."
 
 
 def found(answer, chapter, quote, basis="explicit"):
@@ -165,6 +175,7 @@ REPLIES = [
     {"purpose": "identity", "contains": "Name: Pale lady on the stair", "reply": found("Night Mother", 5, VESSEL_QUOTE)},
     {"purpose": "identity", "contains": "Name: Tarnished key", "reply": found("Harbour Key", 6, KEY_QUOTE)},
     {"purpose": "identity", "contains": "Name: Moor killer", "reply": found("Black Shuck", 6, SHUCK_QUOTE)},
+    {"purpose": "identity", "contains": "Name: Masked patron", "reply": found("Tide Warden", 6, WARDEN_QUOTE)},
     {"purpose": "identity", "reply": {"answer": None}},
     {"purpose": "resolve", "contains": "Name: Wayfinder",
      "reply": {"same": True, "canonical_name": "Wayfinder", "reason": "Both are Maren Tull's heirloom instrument."}},
@@ -172,6 +183,8 @@ REPLIES = [
     {"purpose": "resolve", "contains": "Name: Drowned sailor", "reply": judged("Corwin Ashby")},
     {"purpose": "resolve", "contains": "Name: Tarnished key", "reply": judged("Harbour Key")},
     {"purpose": "resolve", "contains": "Name: Moor killer", "reply": judged("Black Shuck")},
+    {"purpose": "resolve", "contains": "no one else can hold it.\n\nENTRY A\nName: Masked patron",
+     "reply": {"same": False, "canonical_name": "", "reason": SEAT_REASON}},
     {"purpose": "resolve", "contains": "descends into as a vessel", "reply": {"same": False, "canonical_name": "", "reason": VESSEL_REASON}},
     {"purpose": "resolve", "reply": {"same": False, "canonical_name": "", "reason": "Different."}},
     {"purpose": "reveal", "contains": "ENTRY B: Wayfinder", "reply": {"chapter": 5, "quote": COMPASS_QUOTE}},
@@ -302,6 +315,11 @@ class IdentifyTest(unittest.TestCase):
         self.assertIn("Pale lady on the stair", self.entities(6))
         [other] = self.pair("Harbour gong", "Tide bell")
         self.assertEqual(other["reason"], "Different.")
+
+    def test_the_judge_is_told_that_one_who_seeks_a_rank_is_not_that_rank(self):
+        [pair] = self.searched("Masked patron")
+        self.assertEqual(({pair["a"], pair["b"]}, pair["same"], pair["reason"]), ({"Masked patron", "Tide Warden"}, False, SEAT_REASON))
+        self.assertNotIn("merged", self.entry["Masked patron"])
 
     def test_descriptors_are_marked_nameless_and_named_entries_are_not(self):
         for name in ("Grey-cloaked courier", "Veiled singer", "Limping beggar", "Ashen clerk", "Hooded watcher"):
