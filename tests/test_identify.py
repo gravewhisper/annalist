@@ -38,7 +38,8 @@ CHAPTERS = {
     4: ("The Song",
         "Isolde Fane hummed the tune the veiled singer had sung under the bridge, and would not say where she had "
         "learned it. Maren Tull said nothing and turned the Wayfinder in her hands.\n\n"
-        "An elderly couple waited at the gate, and Pell Quarry embraced his parents before he went to sweep the step.\n"),
+        "An elderly couple waited at the gate, and Pell Quarry embraced his parents before he went to sweep the step.\n\n"
+        "A moor killer had taken two shepherds that winter, and the watchmen would not cross the heath after dark.\n"),
     5: ("The Needle",
         "Maren Tull held the brass compass beside the Wayfinder and saw at last that they were one instrument. "
         "The brass compass was the Wayfinder, its case only polished new. The limping beggar was gone from the well.\n\n"
@@ -47,7 +48,8 @@ CHAPTERS = {
     6: ("The Notice",
         "Isolde Fane read the harbour notice aloud. The body found tangled in kelp beneath the pier was Corwin Ashby, who wore "
         "a silver earring.\n\n"
-        "The tarnished key from the boathouse was the Harbour Key, lost for a generation.\n"),
+        "The tarnished key from the boathouse was the Harbour Key, lost for a generation.\n\n"
+        "The moor killer was the Black Shuck, a hound the size of a calf that the shepherds had feared for years.\n"),
 }
 
 UNREAD = {7: ("The Tide", "More kelp washed under the pier, and the drowned sailor was Isolde Fane's brother, said the gossip.\n")}
@@ -59,6 +61,10 @@ def person(name, summary):
 
 def thing(name, summary):
     return {"name": name, "type": "artifact", "aliases": [], "summary": summary}
+
+
+def beast(name, summary):
+    return {"name": name, "type": "creature", "aliases": [], "summary": summary}
 
 
 def fact(entity, claim, quote):
@@ -106,7 +112,8 @@ EXTRACTIONS = {
     4: {"entities": [person("Isolde Fane", "The innkeeper's daughter, who hums an old tune."),
                      person("Maren Tull", "A workshop keeper on the lane."),
                      person("Pell Quarry", "A sweeper who grumbles about the cold."),
-                     thing("Wayfinder", "Maren Tull's heirloom instrument, a needle in a polished case.")],
+                     thing("Wayfinder", "Maren Tull's heirloom instrument, a needle in a polished case."),
+                     person("Moor killer", "A killer on the heath who took two shepherds.")],
         "facts": []},
     5: {"entities": [person("Maren Tull", "A workshop keeper on the lane."),
                      thing("Brass compass", "Maren Tull's brass compass, kept on her bench."),
@@ -117,7 +124,8 @@ EXTRACTIONS = {
         "facts": []},
     6: {"entities": [person("Isolde Fane", "The innkeeper's daughter, who hums an old tune."),
                      person("Corwin Ashby", "A seaman lost in spring, found beneath the pier tangled in kelp, wearing a silver earring."),
-                     thing("Harbour Key", "A key lost for a generation.")],
+                     thing("Harbour Key", "A key lost for a generation."),
+                     beast("Black Shuck", "A hound the size of a calf that the shepherds feared.")],
         "facts": [fact("Corwin Ashby", "Corwin Ashby's body was found beneath the pier, tangled in kelp, with his silver earring.",
                        "The body found tangled in kelp beneath the pier was Corwin Ashby, who wore a silver earring.")]},
 }
@@ -128,6 +136,7 @@ SAILOR_QUOTE = "The body found tangled in kelp beneath the pier was Corwin Ashby
 COMPASS_QUOTE = "The brass compass was the Wayfinder, its case only polished new."
 VESSEL_QUOTE = "The Night Mother had descended into the pale lady as a vessel, and the Night Mother looked out through her eyes."
 KEY_QUOTE = "The tarnished key from the boathouse was the Harbour Key, lost for a generation."
+SHUCK_QUOTE = "The moor killer was the Black Shuck, a hound the size of a calf that the shepherds had feared for years."
 VESSEL_REASON = "The lady is only the vessel the Night Mother descended into."
 
 
@@ -155,12 +164,14 @@ REPLIES = [
     {"purpose": "identity", "contains": "Name: Hooded watcher", "reply": found("Wayfinder", 2, "A hooded watcher crouched on the roof above the inn.")},
     {"purpose": "identity", "contains": "Name: Pale lady on the stair", "reply": found("Night Mother", 5, VESSEL_QUOTE)},
     {"purpose": "identity", "contains": "Name: Tarnished key", "reply": found("Harbour Key", 6, KEY_QUOTE)},
+    {"purpose": "identity", "contains": "Name: Moor killer", "reply": found("Black Shuck", 6, SHUCK_QUOTE)},
     {"purpose": "identity", "reply": {"answer": None}},
     {"purpose": "resolve", "contains": "Name: Wayfinder",
      "reply": {"same": True, "canonical_name": "Wayfinder", "reason": "Both are Maren Tull's heirloom instrument."}},
     {"purpose": "resolve", "contains": "Name: Grey-cloaked courier", "reply": judged("Dovric Hallam")},
     {"purpose": "resolve", "contains": "Name: Drowned sailor", "reply": judged("Corwin Ashby")},
     {"purpose": "resolve", "contains": "Name: Tarnished key", "reply": judged("Harbour Key")},
+    {"purpose": "resolve", "contains": "Name: Moor killer", "reply": judged("Black Shuck")},
     {"purpose": "resolve", "contains": "descends into as a vessel", "reply": {"same": False, "canonical_name": "", "reason": VESSEL_REASON}},
     {"purpose": "resolve", "reply": {"same": False, "canonical_name": "", "reason": "Different."}},
     {"purpose": "reveal", "contains": "ENTRY B: Wayfinder", "reply": {"chapter": 5, "quote": COMPASS_QUOTE}},
@@ -187,6 +198,8 @@ class Town:
         (self.workdir / "script.json").write_text(json.dumps({"replies": REPLIES}), encoding="utf-8")
         (self.workdir / "book.json").write_text(json.dumps({"title": "Town", "backend": {"name": "fake", "script": "script.json"}}),
                                                 encoding="utf-8")
+        (self.workdir / "corrections.json").write_text(json.dumps({"entries": [
+            {"name": "Hooded watcher", "not_same_as": ["Wayfinder"], "why": "A watcher is not an instrument."}]}), encoding="utf-8")
         (self.workdir / "build.json").write_text(json.dumps({"stages": {}}), encoding="utf-8")
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("ANNALIST_")}
         self.env.update(stub_claude(self.root, "", 1))
@@ -271,7 +284,15 @@ class IdentifyTest(unittest.TestCase):
             self.assertNotIn("merged", self.entry[page], page)
             self.assertEqual(self.searched(page), [], page)
 
-    def test_an_answer_of_another_kind_of_entry_identifies_no_one(self):
+    def test_an_answer_of_another_kind_of_entry_goes_to_the_judge_and_merges_when_it_agrees(self):
+        [pair] = self.searched("Moor killer")
+        self.assertEqual({pair["a"], pair["b"]}, {"Moor killer", "Black Shuck"})
+        self.assertTrue(pair["same"])
+        self.assertEqual(pair["revealed"], {"chapter": 6, "quote": SHUCK_QUOTE, "basis": "quote"})
+        self.assertIn("Moor killer", self.entities(5))
+        self.assertEqual(self.entry["Moor killer"]["merged"], {"into": self.id["Black Shuck"], "chapter": 6})
+
+    def test_an_answer_a_correction_keeps_apart_from_the_page_identifies_no_one(self):
         self.assertNotIn("merged", self.entry["Hooded watcher"])
         self.assertEqual(self.searched("Hooded watcher"), [])
 

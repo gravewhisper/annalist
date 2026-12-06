@@ -174,13 +174,6 @@ class Search:
         return Finding(page, self.kb.resolve(reply["answer"]), reply["basis"], reply["chapter"], str(reply["quote"]))
 
 
-def unfit(kb, finding):
-    a, b = (kb.entities[x]["type"] for x in (finding.page, finding.answer))
-    if kb.kept_apart(finding.page, finding.answer):
-        return "kept apart"
-    return None if kb.same_kind(a, b) else f"different kinds, {a} and {b}"
-
-
 def identify_pages(workdir, kb, by_entity, settled, pool):
     pages = sorted(n for n, e in kb.entities.items() if is_stub(e) and n not in settled)
     if not pages or not kb.synopses:
@@ -192,8 +185,8 @@ def identify_pages(workdir, kb, by_entity, settled, pool):
     search = Search(workdir, kb, by_entity, Passages(Path(workdir) / "passages.db", texts))
     kept = []
     for f in filter(None, pool.map(search.identify, pages)):
-        if why := unfit(kb, f):
-            print(f"{'DROPPED':<34} {f.page} -> {f.answer}: {why}")
+        if kb.kept_apart(f.page, f.answer):
+            print(f"{'DROPPED':<34} {f.page} -> {f.answer}: kept apart")
         else:
             kept.append(f)
     return kept
