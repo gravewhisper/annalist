@@ -59,7 +59,7 @@ REPLIES = [
     {"purpose": "reveal", "contains": "ENTRY A: Old Fenwick", "reply": {"chapter": 1, "quote": "Serrin Vale sold maps in the lower town."}},
     {"purpose": "reveal", "reply": {"chapter": None, "quote": ""}},
     {"purpose": "resolve", "reply": {"same": False, "canonical_name": "", "reason": "Different."}},
-    {"purpose": "identify", "reply": {"candidate": "", "basis": "none", "same_individual": False, "chapter": None, "quote": "", "reason": "No."}},
+    {"purpose": "identity", "reply": {"answer": None}},
     {"purpose": "suspect", "reply": {"basis": "none", "same_individual": False, "chapter": None, "quote": "", "reason": "No."}},
 ]
 

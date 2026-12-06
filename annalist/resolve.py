@@ -6,7 +6,7 @@ from pathlib import Path
 from .discover import NAME
 from .files import read_json, state_paths, write_json
 from .llm import cached_llm, LLMError
-from .identify import identify_descriptors
+from .identify import entity_card, identify_pages, POSSESSION
 from .names import (content_words, FUNCTION_WORDS, is_stub, NameIndex, parse_aliases, name_key, name_pattern, name_stems, name_tokens,
                     name_words, names_of, near_spelling, ROLE_WORDS, short_names, UNTYPED)
 from .state import load_states, write_derived
@@ -138,7 +138,7 @@ def candidate_pairs(workdir, kb, by_entity, max_chapter, radius=150, stub_partne
         add(a, b, "equated-in-sentence", evidence)
     for a, b, rule, passage in stated_renames(workdir, kb, max_chapter):
         add(a, b, rule, passage)
-        pairs[tuple(sorted((a, b)))].setdefault("renamed", passage)
+        pairs[tuple(sorted((a, b)))].setdefault("stated", passage)
     for a, targets in hedged_identities(kb, by_entity).items():
         for b in targets:
             add(a, b, "hedged-identity")
@@ -456,30 +456,18 @@ The two names are listed together in one passage. Titles that share an epithet a
 
 CLAIMED = """
 
-One chapter's reader listed a name of one entry as another name of the other, which alone is weak evidence. A persona or false name that a character goes by is that character. But one who takes over, controls, or inhabits another being (a possessed host, a puppet or marionette) or impersonates another real person is not that other, and neither is one who meets, recognizes, or is mistaken for them."""
+One chapter's reader listed a name of one entry as another name of the other, which alone is weak evidence. A persona or false name that a character goes by is that character."""
 
 
 POSSESSIVE_END = re.compile(r"['’]s$")
 
 
-def entity_card(kb, name, facts, other):
-    e = kb.entities[name]
-    mentions = name_pattern(names_of(kb.entities[other]))
-    ordered = sorted(facts, key=lambda f: (not mentions.search(f["claim"]), f["chapter"]))
-    shown = sorted(ordered[:6], key=lambda f: f["chapter"])
-    lines = [f"Name: {e['name']}", f"Aliases: {', '.join(e['aliases']) or 'none'}",
-             f"Chapters: {e['first_chapter']} to {e['last_chapter']}", f"Summary: {e['summary'] or 'none'}",
-             f"Facts ({len(shown)} of {len(facts)}):"]
-    for f in shown:
-        lines.append(f"- ch{f['chapter']}: {f['claim']}" + (f' Quote: "{f["quotes"][0]}"' if f["quotes"] else ""))
-    return "\n".join(lines)
-
-
 def decide_pair(workdir, kb, by_entity, attached, a, b, info):
     evidence = "\n".join(f"- ch{p['chapter']}: \"{p['text']}\"" for p in info["evidence"]) or "(none)"
     shared = shared_type(kb, a, b)
-    listed = (LISTED if any(r.startswith("listed-together") for r in info["rules"]) else "") + \
-        (CLAIMED if any(r.startswith("alias-claimed") for r in info["rules"]) else "")
+    claimed = any(r.startswith("alias-claimed") for r in info["rules"])
+    listed = (LISTED if any(r.startswith("listed-together") for r in info["rules"]) else "") + (CLAIMED if claimed else "") + \
+        (f"\n\n{POSSESSION}" if claimed or "identity-search" in info["rules"] else "")
     reply = cached_llm(workdir, "resolve", RESOLVE_PROMPT.format(
         type=shared or "person or thing", evidence=evidence, listing=listed,
         a=entity_card(kb, a, by_entity.get(a, []), b), b=entity_card(kb, b, by_entity.get(b, []), a)))
@@ -490,7 +478,7 @@ def decide_pair(workdir, kb, by_entity, attached, a, b, info):
     decision = {"a": a, "b": b, "type": kb.entities[a]["type"], "rules": info["rules"], "same": same,
                 "canonical": canonical if same else "", "reason": str(reply.get("reason") or "").strip(), "source": "llm"}
     if same:
-        stated = info.get("renamed")
+        stated = info.get("stated")
         decision["revealed"] = ({"chapter": stated["chapter"], "quote": stated["text"], "basis": "quote"} if stated
                                 else reveal_chapter(workdir, kb, by_entity, attached, a, b, info))
     return decision
@@ -736,6 +724,22 @@ def joined_earlier(workdir, kb, owner, part, window=1000):
             "read": part["chapter"]}
 
 
+def judge_finding(workdir, kb, by_entity, attached, finding, radius=150, extra=2):
+    text = chapter_text(str(workdir), finding.chapter)
+    lo, hi = locate_quote(text, finding.quote)["span"]
+    a, b = sorted((finding.page, finding.answer))
+    evidence = [{"chapter": finding.chapter, "text": text_window(text, lo, hi, radius)}]
+    evidence += [p for p in co_mentions(workdir, kb.entities[a], kb.entities[b], max(kb.synopses), radius)
+                 if p["chapter"] != finding.chapter][:extra]
+    info = {"rules": ["identity-search"], "evidence": evidence, "stated": {"chapter": finding.chapter, "text": finding.quote}}
+    return decide_pair(workdir, kb, by_entity, attached, a, b, info)
+
+
+def lead(kb, finding):
+    return {"a": finding.page, "b": finding.answer, "type": kb.entities[finding.page]["type"], "rules": ["identity-search"], "same": False,
+            "canonical": "", "reason": "", "source": "llm", "possibly": {"chapter": finding.chapter, "quote": finding.quote}}
+
+
 def decide(workdir, kb, by_entity, attached, key, info):
     if info["rules"] == ["resemblance"]:
         a, b = info.get("subject", key)
@@ -757,9 +761,10 @@ def cmd_resolve(args):
         decisions = list(pool.map(lambda k: decide(workdir, kb, by_entity, attached, k, pairs[k]), todo))
         settled = {n for d in decisions if d["same"] and (d.get("revealed") or {}).get("basis") != "unverified"
                    for n in (d["a"], d["b"])}
-        found = identify_descriptors(workdir, kb, by_entity, hedged_identities(kb, by_entity), settled, pool)
+        found = identify_pages(workdir, kb, by_entity, settled, pool)
+        decisions += pool.map(lambda f: judge_finding(workdir, kb, by_entity, attached, f), [f for f in found if f.basis == "explicit"])
+        decisions += [lead(kb, f) for f in found if f.basis == "implied"]
         joins = [j for j in pool.map(lambda x: joined_earlier(workdir, kb, *x), late_joins(kb)) if j]
-    decisions += [pair for pair in (i.pair() for i in found) if pair]
     write_json(path, {"pairs": decisions, "joins": joins})
     for j in joins:
         print(f"{'EARLIER':<34} {j['name']} -> {j['into']}: chapter {j['chapter']}, not {j['read']}")

@@ -28,7 +28,8 @@ CHAPTERS = {
         "The tide bell rang twice before the harbour gong answered it from the pier. Maren Tull opened the parcel and "
         "found an instrument wrapped in oilcloth. The Wayfinder was Maren Tull's heirloom, a needle in a polished case.\n\n"
         "A hooded watcher crouched on the roof above the inn. Pell Quarry did not look up.\n\n"
-        "A drowned sailor lay tangled in kelp beneath the pier, a silver earring in one ear.\n"),
+        "A drowned sailor lay tangled in kelp beneath the pier, a silver earring in one ear.\n\n"
+        "A tarnished key hung on a nail in the boathouse.\n"),
     3: ("The Ferryman",
         "Dovric Hallam hung a grey cloak on the peg by Maren Tull's door. \"I was the grey-cloaked courier who left the "
         "parcel,\" Dovric Hallam told her. \"Your grandmother paid me to carry it.\" The tide bell rang as he spoke, and "
@@ -40,11 +41,16 @@ CHAPTERS = {
         "An elderly couple waited at the gate, and Pell Quarry embraced his parents before he went to sweep the step.\n"),
     5: ("The Needle",
         "Maren Tull held the brass compass beside the Wayfinder and saw at last that they were one instrument. "
-        "The brass compass was the Wayfinder, its case only polished new. The limping beggar was gone from the well.\n"),
+        "The brass compass was the Wayfinder, its case only polished new. The limping beggar was gone from the well.\n\n"
+        "A pale lady stood on the stair and spoke in a voice older than the town. The Night Mother had descended into the pale "
+        "lady as a vessel, and the Night Mother looked out through her eyes.\n"),
     6: ("The Notice",
         "Isolde Fane read the harbour notice aloud. The body found tangled in kelp beneath the pier was Corwin Ashby, who wore "
-        "a silver earring.\n"),
+        "a silver earring.\n\n"
+        "The tarnished key from the boathouse was the Harbour Key, lost for a generation.\n"),
 }
+
+UNREAD = {7: ("The Tide", "More kelp washed under the pier, and the drowned sailor was Isolde Fane's brother, said the gossip.\n")}
 
 
 def person(name, summary):
@@ -82,6 +88,7 @@ EXTRACTIONS = {
                      thing("Wayfinder", "Maren Tull's heirloom instrument, a needle in a polished case."),
                      thing("Tide bell", "A bell that rings with the tide."),
                      thing("Harbour gong", "A gong on the pier."),
+                     thing("Tarnished key", "A key hanging in the boathouse."),
                      person("Drowned sailor", "A drowned sailor tangled in kelp beneath the pier, with a silver earring.")],
         "facts": [fact("Hooded watcher", "A hooded watcher crouched on the roof above the inn.",
                        "A hooded watcher crouched on the roof above the inn."),
@@ -99,17 +106,18 @@ EXTRACTIONS = {
     4: {"entities": [person("Isolde Fane", "The innkeeper's daughter, who hums an old tune."),
                      person("Maren Tull", "A workshop keeper on the lane."),
                      person("Pell Quarry", "A sweeper who grumbles about the cold."),
-                     person("Elderly couple", "An elderly couple waiting at the gate, Pell Quarry's parents."),
                      thing("Wayfinder", "Maren Tull's heirloom instrument, a needle in a polished case.")],
-        "facts": [fact("Elderly couple", "An elderly couple waited at the gate for Pell Quarry.",
-                       "An elderly couple waited at the gate, and Pell Quarry embraced his parents")]},
+        "facts": []},
     5: {"entities": [person("Maren Tull", "A workshop keeper on the lane."),
                      thing("Brass compass", "Maren Tull's brass compass, kept on her bench."),
                      thing("Wayfinder", "Maren Tull's heirloom instrument, a needle in a polished case."),
-                     person("Limping beggar", "A beggar by the well.")],
+                     person("Limping beggar", "A beggar by the well."),
+                     person("Pale lady on the stair", "A pale lady who speaks in an old voice."),
+                     person("Night Mother", "An old power that looks out through the eyes of others.")],
         "facts": []},
     6: {"entities": [person("Isolde Fane", "The innkeeper's daughter, who hums an old tune."),
-                     person("Corwin Ashby", "A seaman lost in spring, found beneath the pier tangled in kelp, wearing a silver earring.")],
+                     person("Corwin Ashby", "A seaman lost in spring, found beneath the pier tangled in kelp, wearing a silver earring."),
+                     thing("Harbour Key", "A key lost for a generation.")],
         "facts": [fact("Corwin Ashby", "Corwin Ashby's body was found beneath the pier, tangled in kelp, with his silver earring.",
                        "The body found tangled in kelp beneath the pier was Corwin Ashby, who wore a silver earring.")]},
 }
@@ -117,25 +125,43 @@ EXTRACTIONS = {
 COURIER_QUOTE = "\"I was the grey-cloaked courier who left the parcel,\" Dovric Hallam told her."
 SINGER_QUOTE = "Isolde Fane hummed the tune the veiled singer had sung under the bridge, and would not say where she had learned it."
 SAILOR_QUOTE = "The body found tangled in kelp beneath the pier was Corwin Ashby, who wore a silver earring."
-COUPLE_QUOTE = "An elderly couple waited at the gate, and Pell Quarry embraced his parents before he went to sweep the step."
 COMPASS_QUOTE = "The brass compass was the Wayfinder, its case only polished new."
+VESSEL_QUOTE = "The Night Mother had descended into the pale lady as a vessel, and the Night Mother looked out through her eyes."
+KEY_QUOTE = "The tarnished key from the boathouse was the Harbour Key, lost for a generation."
+VESSEL_REASON = "The lady is only the vessel the Night Mother descended into."
+
+
+def found(answer, chapter, quote, basis="explicit"):
+    return {"answer": answer, "basis": basis, "chapter": chapter, "quote": quote}
+
+
+def judged(canonical):
+    return {"same": True, "canonical_name": canonical, "reason": "The text names them as one."}
+
 
 REPLIES = [
-    {"purpose": "identify", "contains": "Name: Grey-cloaked courier",
-     "reply": {"candidate": "Dovric Hallam", "basis": "explicit", "same_individual": True, "chapter": 3, "quote": COURIER_QUOTE}},
-    {"purpose": "identify", "contains": "Name: Veiled singer",
-     "reply": {"candidate": "Isolde Fane", "basis": "implied", "same_individual": True, "chapter": 4, "quote": SINGER_QUOTE}},
-    {"purpose": "identify", "contains": "Name: Ashen clerk",
-     "reply": {"candidate": "Dovric Hallam", "basis": "explicit", "same_individual": True, "chapter": 3,
-               "quote": "Dovric Hallam admitted that he was the ashen clerk at the ferry."}},
-    {"purpose": "identify", "contains": "was Corwin Ashby, who wore a silver earring",
-     "reply": {"candidate": "Corwin Ashby", "basis": "explicit", "same_individual": True, "chapter": 6, "quote": SAILOR_QUOTE}},
-    {"purpose": "identify", "contains": "Name: Elderly couple",
-     "reply": {"candidate": "Pell Quarry", "basis": "explicit", "same_individual": False, "chapter": 4, "quote": COUPLE_QUOTE,
-               "reason": "The couple are Pell Quarry's parents."}},
-    {"purpose": "identify", "reply": {"candidate": "", "basis": "none", "chapter": None, "quote": ""}},
+    {"purpose": "identity", "contains": "- ch7:", "reply": found("Isolde Fane", 6, SAILOR_QUOTE)},
+    {"purpose": "identity", "contains": "SEARCH 1: kelp", "reply": found("Corwin Ashby", 6, SAILOR_QUOTE)},
+    {"purpose": "identity", "contains": "Name: Drowned sailor", "reply": {"search": "kelp"}},
+    {"purpose": "identity", "contains": "I was the grey-cloaked courier", "reply": found("Dovric Hallam", 3, COURIER_QUOTE)},
+    {"purpose": "identity", "contains": "Name: Grey-cloaked courier", "reply": {"search": "\"grey-cloaked courier\""}},
+    {"purpose": "identity", "contains": "Name: Veiled singer", "reply": found("Isolde Fane", 4, SINGER_QUOTE, "implied")},
+    {"purpose": "identity", "contains": "Name: Ashen clerk",
+     "reply": found("Dovric Hallam", 3, "Dovric Hallam admitted that he was the ashen clerk at the ferry.")},
+    {"purpose": "identity", "contains": "Name: Limping beggar",
+     "reply": found("Limping beggar", 1, "A limping beggar sat by the well and asked Pell Quarry for a coin.")},
+    {"purpose": "identity", "contains": "Name: Old man",
+     "reply": found("Harbour master", 3, "An ashen clerk copied the ferry ledger in the corner and never looked up.")},
+    {"purpose": "identity", "contains": "Name: Hooded watcher", "reply": found("Wayfinder", 2, "A hooded watcher crouched on the roof above the inn.")},
+    {"purpose": "identity", "contains": "Name: Pale lady on the stair", "reply": found("Night Mother", 5, VESSEL_QUOTE)},
+    {"purpose": "identity", "contains": "Name: Tarnished key", "reply": found("Harbour Key", 6, KEY_QUOTE)},
+    {"purpose": "identity", "reply": {"answer": None}},
     {"purpose": "resolve", "contains": "Name: Wayfinder",
      "reply": {"same": True, "canonical_name": "Wayfinder", "reason": "Both are Maren Tull's heirloom instrument."}},
+    {"purpose": "resolve", "contains": "Name: Grey-cloaked courier", "reply": judged("Dovric Hallam")},
+    {"purpose": "resolve", "contains": "Name: Drowned sailor", "reply": judged("Corwin Ashby")},
+    {"purpose": "resolve", "contains": "Name: Tarnished key", "reply": judged("Harbour Key")},
+    {"purpose": "resolve", "contains": "descends into as a vessel", "reply": {"same": False, "canonical_name": "", "reason": VESSEL_REASON}},
     {"purpose": "resolve", "reply": {"same": False, "canonical_name": "", "reason": "Different."}},
     {"purpose": "reveal", "contains": "ENTRY B: Wayfinder", "reply": {"chapter": 5, "quote": COMPASS_QUOTE}},
     {"purpose": "reveal", "reply": {"chapter": None, "quote": ""}},
@@ -150,13 +176,14 @@ class Town:
         self.workdir = self.root / "run"
         (self.workdir / "chapters").mkdir(parents=True)
         (self.workdir / "state").mkdir()
-        for n, (title, text) in CHAPTERS.items():
+        for n, (title, text) in {**CHAPTERS, **UNREAD}.items():
             (self.workdir / "chapters" / f"{n:04d}.txt").write_text(text, encoding="utf-8")
+        for n, (title, text) in CHAPTERS.items():
             extraction = {"synopsis": text.split(".")[0] + ".", **EXTRACTIONS[n], "relations": []}
             (self.workdir / "state" / f"{n:04d}.json").write_text(
                 json.dumps({"chapter": n, "title": title, "extraction": extraction}), encoding="utf-8")
         (self.workdir / "chapters.json").write_text(json.dumps(
-            [{"index": n, "title": title, "words": len(text.split())} for n, (title, text) in CHAPTERS.items()]), encoding="utf-8")
+            [{"index": n, "title": title, "words": len(text.split())} for n, (title, text) in {**CHAPTERS, **UNREAD}.items()]), encoding="utf-8")
         (self.workdir / "script.json").write_text(json.dumps({"replies": REPLIES}), encoding="utf-8")
         (self.workdir / "book.json").write_text(json.dumps({"title": "Town", "backend": {"name": "fake", "script": "script.json"}}),
                                                 encoding="utf-8")
@@ -202,28 +229,30 @@ class IdentifyTest(unittest.TestCase):
     def site(self, *views):
         return site_views(self.town.workdir / "site" / "data" / "wiki.json", *views)
 
-    def test_a_descriptor_the_text_names_merges_into_the_named_entry_from_that_chapter(self):
+    def searched(self, page):
+        return [d for d in self.pairs if page in (d["a"], d["b"]) and "identity-search" in d["rules"]]
+
+    def test_a_page_the_search_identifies_merges_from_the_chapter_of_the_quote_that_shows_it(self):
         self.assertIn("Grey-cloaked courier", self.entities(2))
         self.assertNotIn("Grey-cloaked courier", self.entities(3))
         self.assertIn("Grey-cloaked courier", self.entities(3)["Dovric Hallam"]["aliases"])
         self.assertEqual(self.entry["Grey-cloaked courier"]["merged"], {"into": self.id["Dovric Hallam"], "chapter": 3})
-        identified = [d for d in self.pair("Grey-cloaked courier", "Dovric Hallam") if d["same"]]
-        self.assertEqual([d["revealed"] for d in identified], [{"chapter": 3, "quote": COURIER_QUOTE, "basis": "quote"}])
+        [pair] = self.searched("Grey-cloaked courier")
+        self.assertEqual({pair["a"], pair["b"]}, {"Grey-cloaked courier", "Dovric Hallam"})
+        self.assertEqual(pair["revealed"], {"chapter": 3, "quote": COURIER_QUOTE, "basis": "quote"})
 
-    def test_a_descriptor_linked_only_by_its_description_merges_into_the_named_entry_the_text_identifies(self):
-        self.assertIn("Drowned sailor", self.entities(5))
-        self.assertNotIn("Drowned sailor", self.entities(6))
-        self.assertIn("Drowned sailor", self.entities(6)["Corwin Ashby"]["aliases"])
+    def test_the_search_sees_only_the_chapters_read(self):
+        [pair] = self.searched("Drowned sailor")
+        self.assertEqual({pair["a"], pair["b"]}, {"Drowned sailor", "Corwin Ashby"})
+        self.assertEqual(pair["revealed"], {"chapter": 6, "quote": SAILOR_QUOTE, "basis": "quote"})
         self.assertEqual(self.entry["Drowned sailor"]["merged"], {"into": self.id["Corwin Ashby"], "chapter": 6})
-        identified = [d for d in self.pair("Drowned sailor", "Corwin Ashby") if d["same"]]
-        self.assertEqual([d["revealed"] for d in identified], [{"chapter": 6, "quote": SAILOR_QUOTE, "basis": "quote"}])
 
-    def test_a_group_that_includes_the_named_character_is_not_merged_into_them(self):
-        self.assertIn("Elderly couple", self.entities(5))
-        self.assertIn("Pell Quarry", self.entities(5))
-        self.assertNotIn("merged", self.entry["Elderly couple"])
-        self.assertNotIn("possibly", self.entry["Elderly couple"])
-        self.assertFalse([d for d in self.pairs if "Elderly couple" in (d["a"], d["b"]) and d["same"]])
+    def test_a_thing_known_by_a_description_is_identified_too(self):
+        [pair] = self.searched("Tarnished key")
+        self.assertTrue(pair["same"])
+        self.assertEqual(pair["revealed"], {"chapter": 6, "quote": KEY_QUOTE, "basis": "quote"})
+        self.assertIn("Tarnished key", self.entities(5))
+        self.assertIn("Tarnished key", self.entities(6)["Harbour Key"]["aliases"])
 
     def test_an_implied_identity_stays_apart_and_is_offered_as_a_dated_lead(self):
         self.assertIn("Veiled singer", self.entities(5))
@@ -233,17 +262,25 @@ class IdentifyTest(unittest.TestCase):
         self.assertEqual(self.entry["Veiled singer"]["possibly"], [{"id": self.id["Isolde Fane"], "chapter": 4, "quote": SINGER_QUOTE}])
 
     def test_a_quote_the_chapter_does_not_hold_identifies_no_one(self):
-        self.assertIn("Ashen clerk", self.entities(5))
         self.assertNotIn("merged", self.entry["Ashen clerk"])
         self.assertNotIn("possibly", self.entry["Ashen clerk"])
-        self.assertFalse([d for d in self.pairs if d["a"] == "Ashen clerk" and d["same"]])
+        self.assertEqual(self.searched("Ashen clerk"), [])
 
-    def test_a_descriptor_with_no_distinctive_words_and_no_located_quote_identifies_no_one(self):
-        self.assertIn("Old man", self.entities(5))
-        self.assertTrue(self.entry["Old man"].get("nameless"))
-        self.assertNotIn("merged", self.entry["Old man"])
-        self.assertNotIn("possibly", self.entry["Old man"])
-        self.assertFalse([d for d in self.pairs if d["a"] == "Old man" and d["same"]])
+    def test_an_answer_naming_the_page_itself_or_no_page_identifies_no_one(self):
+        for page in ("Limping beggar", "Old man"):
+            self.assertNotIn("merged", self.entry[page], page)
+            self.assertEqual(self.searched(page), [], page)
+
+    def test_an_answer_of_another_kind_of_entry_identifies_no_one(self):
+        self.assertNotIn("merged", self.entry["Hooded watcher"])
+        self.assertEqual(self.searched("Hooded watcher"), [])
+
+    def test_the_judge_is_told_that_a_vessel_a_being_descends_into_is_not_that_being(self):
+        [pair] = self.searched("Pale lady on the stair")
+        self.assertEqual((pair["same"], pair["reason"]), (False, VESSEL_REASON))
+        self.assertIn("Pale lady on the stair", self.entities(6))
+        [other] = self.pair("Harbour gong", "Tide bell")
+        self.assertEqual(other["reason"], "Different.")
 
     def test_descriptors_are_marked_nameless_and_named_entries_are_not(self):
         for name in ("Grey-cloaked courier", "Veiled singer", "Limping beggar", "Ashen clerk", "Hooded watcher"):

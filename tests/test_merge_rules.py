@@ -69,7 +69,7 @@ REPLIES = [
     {"purpose": "resolve", "reply": {"same": False, "canonical_name": "", "reason": "Different."}},
     {"purpose": "reveal", "contains": "ENTRY A: Candlewright", "reply": {"chapter": 2, "quote": EQUATED}},
     {"purpose": "reveal", "reply": {"chapter": None, "quote": ""}},
-    {"purpose": "identify", "reply": {"candidate": "", "basis": "none", "chapter": None, "quote": ""}},
+    {"purpose": "identity", "reply": {"answer": None}},
 ]
 
 KIND_CHAPTERS = {
@@ -215,7 +215,7 @@ ALIAS_REPLIES = [
     {"purpose": "resolve", "reply": {"same": False, "canonical_name": "", "reason": "Different."}},
     {"purpose": "reveal", "contains": "ENTRY A: Hadrin Voss", "reply": {"chapter": 1, "quote": FAKE_NAME}},
     {"purpose": "reveal", "contains": "ENTRY A: Ebon Marsh", "reply": {"chapter": 3, "quote": UNMASKED}},
-    {"purpose": "identify", "reply": {"candidate": "", "basis": "none", "chapter": None, "quote": ""}},
+    {"purpose": "identity", "reply": {"answer": None}},
 ]
 
 

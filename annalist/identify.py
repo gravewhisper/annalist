@@ -1,239 +1,199 @@
-import math
-import re
-from bisect import bisect_left, bisect_right
-from collections import Counter
+import hashlib
+import json
+import os
+import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-from .corpus import stems
-from .files import read_json, state_paths
+from .files import log
 from .llm import cached_llm, LLMError
-from .names import FUNCTION_WORDS, is_stub, LEADING_WORDS, name_key, name_pattern, name_words, NameIndex, names_of, ROLE_WORDS, short_names
-from .text import chapter_text, locate_quote, text_window
+from .names import is_stub, name_pattern, names_of, short_names
+from .text import chapter_text, locate_quote
 
 
-BASES = ("explicit", "implied", "none")
+POSSESSION = ("One who takes over, controls, possesses, or inhabits another being (a possessed host, a puppet or marionette) or impersonates "
+              "another real person is not that other, and neither is one who meets, resembles, serves, recognizes, or is mistaken for them. "
+              "A body that a being possesses, controls, or descends into as a vessel is not that being either.")
+
+
+SEARCHES = 7
+HITS = 8
+PASSAGE_CHARS = 800
+BASES = ("explicit", "implied")
 
 
 @dataclass(frozen=True)
-class Identification:
-    descriptor: str
-    candidates: tuple
-    basis: str = "none"
-    candidate: str = ""
-    chapter: int | None = None
-    quote: str = ""
-    reason: str = ""
-
-    def pair(self):
-        if self.basis == "none":
-            return None
-        explicit = self.basis == "explicit"
-        found = {"chapter": self.chapter, "quote": self.quote}
-        record = {"a": self.descriptor, "b": self.candidate, "type": "character", "rules": [f"descriptor-identity: {self.basis}"],
-                  "candidates": list(self.candidates), "same": explicit, "canonical": self.candidate if explicit else "",
-                  "reason": self.reason, "source": "llm"}
-        return {**record, "revealed": {**found, "basis": "quote"}} if explicit else {**record, "possibly": found}
+class Finding:
+    page: str
+    answer: str
+    basis: str
+    chapter: int
+    quote: str
 
 
-IDENTIFY_PROMPT = """A wiki built from a novel has an entry for a character known only by a description, "{name}". The wiki shows each chapter's page only with what a reader knows by that chapter, so it must not name this character before the novel lets a reader know who it is.
+SEARCH_PROMPT = """A wiki built from a novel has the page below. A reader wrote it chapter by chapter, so the page may be a description used before the book named someone (such as "the gray-eyed inspector"), a title, a nickname, a persona or false name, or another name of a person, place, or thing that the wiki also has under its real name. Find out from the novel's text who or what this page turns out to be.
 
-THE DESCRIBED CHARACTER
+PAGE
 {card}
 
-NAMED CHARACTERS WHO MAY BE THE SAME PERSON
-{candidates}
+You can search the novel's text, chapters 1 to {last}, with SQLite FTS5 queries: words, "exact phrases", AND, OR, NOT, NEAR(word1 word2, 10), and prefix*. Words are stemmed. Each search returns up to {hits} passages with their chapter.
 
-PASSAGES FROM THE NOVEL, in chapter order
-{passages}
+Rules:
+- Answer with the name the book gives this person or thing only when the text shows that this page is that one under another name, title, or description. Copy one or two sentences exactly from a search result as the quote that shows it, and give that result's chapter.
+- "explicit": the quote states or plainly shows it. "implied": the quote suggests it, but the text you found does not confirm it.
+- {possession}
+- Answer null when the page is its own person or thing with no other name in the book, or when the text you found does not show who it is.
+{history}
+This is turn {turn} of {turns}. {ask}"""
 
-Decide whether the novel identifies the described character as one of the named characters, and from which chapter. The named character must be the very same single individual as the described character. A relative, a group or couple that includes the named character, a servant, an associate, or someone merely mentioned with them is "none".
-- "explicit": a passage states or plainly shows that the described character is that named character.
-- "implied": a passage suggests it, but the novel does not confirm it in these passages.
-- "none": the passages do not identify the described character with any of them, or a reader could only connect them with hindsight.
-
-Reply with one JSON object: {{"candidate": "the named character's name exactly as listed; empty for none", "basis": "explicit", "implied", or "none", "same_individual": true when the named character would be the described character in person, whether explicit or implied; false when they would only be a relative, a member of a group or couple with them, a servant, an associate, or someone mentioned with them, "chapter": the chapter number of the earliest passage that shows it, or null for none, "quote": "one or two sentences copied exactly from that passage that show it", "reason": "one sentence"}}
-"""
-
-
-def appearances(workdir, kb):
-    seen = {}
-    for path in state_paths(workdir):
-        state = read_json(path, {})
-        out = state["extraction"]
-        named = [r.get("name") for r in out.get("entities") or [] if isinstance(r, dict)]
-        named += [f.get("entity") for f in out.get("facts") or [] if isinstance(f, dict)]
-        for name in named:
-            holder = kb.resolve(str(name or ""))
-            if holder:
-                seen.setdefault(holder, set()).add(state["chapter"])
-    return seen
+ANSWER = """{"answer": "<name as the book gives it>" or null, "basis": "explicit" or "implied", "chapter": <chapter number>, "quote": "<one or two sentences copied exactly>"}"""
+ASK_SEARCH = f"""Reply with one JSON object: either {{"search": "<FTS5 query>"}} to search again, or {ANSWER} when you are done."""
+ASK_ANSWER = f"""Searching is over. Reply with one JSON object: {ANSWER}."""
 
 
-PLAIN_WORDS = ROLE_WORDS | FUNCTION_WORDS | LEADING_WORDS
+def entity_card(kb, name, facts, other):
+    e = kb.entities[name]
+    mentions = name_pattern(names_of(kb.entities[other]))
+    ordered = sorted(facts, key=lambda f: (not mentions.search(f["claim"]), f["chapter"]))
+    shown = sorted(ordered[:6], key=lambda f: f["chapter"])
+    lines = [f"Name: {e['name']}", f"Aliases: {', '.join(e['aliases']) or 'none'}",
+             f"Chapters: {e['first_chapter']} to {e['last_chapter']}", f"Summary: {e['summary'] or 'none'}",
+             f"Facts ({len(shown)} of {len(facts)}):"]
+    for f in shown:
+        lines.append(f"- ch{f['chapter']}: {f['claim']}" + (f' Quote: "{f["quotes"][0]}"' if f["quotes"] else ""))
+    return "\n".join(lines)
 
 
-def stem(word):
-    short = re.sub(r"(?:ed|ing|s)$", "", word)
-    if len(short) >= 4:
-        return short
-    return word[:-1] if word.endswith("ed") and len(word) >= 5 else word
+def has_fts5():
+    try:
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.execute("create virtual table probe using fts5(text)")
+        return True
+    except sqlite3.OperationalError:
+        return False
 
 
-def anchor_pattern(kb, descriptor, people):
-    taken = {w for p in people for n in names_of(kb.entities[p]) for w in name_words(n)}
-    words = {w for n in names_of(kb.entities[descriptor]) for part in name_words(n) for w in part.split("-")}
-    roots = sorted({stem(w) for w in words if len(w) >= 4 and w not in PLAIN_WORDS and w not in taken})
-    return re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, roots)) + r")\w*", re.I) if roots else None
+def passages(text):
+    window = []
+    for para in (p.strip() for p in text.split("\n")):
+        if para:
+            window.append(para)
+        if window and sum(map(len, window)) >= PASSAGE_CHARS:
+            yield "\n".join(window)
+            window = []
+    if window:
+        yield "\n".join(window)
 
 
-def role_pattern(kb, descriptor):
-    roles = sorted({w for n in names_of(kb.entities[descriptor]) for w in name_words(n) if w in ROLE_WORDS})
-    return re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, roles)) + r")(?!\w)", re.I) if roles else None
+class Passages:
+    def __init__(self, path, texts):
+        self.path = Path(path)
+        digest = hashlib.sha1(json.dumps({n: hashlib.sha1(t.encode()).hexdigest() for n, t in texts.items()}).encode()).hexdigest()
+        if self.digest() != digest:
+            self.build(texts, digest)
+
+    def digest(self):
+        try:
+            with closing(sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)) as db:
+                return db.execute("select digest from meta").fetchone()[0]
+        except sqlite3.Error:
+            return None
+
+    def build(self, texts, digest):
+        part = self.path.with_name(self.path.name + ".part")
+        part.unlink(missing_ok=True)
+        with closing(sqlite3.connect(part)) as db:
+            db.execute("create virtual table passages using fts5(chapter unindexed, text, tokenize='porter unicode61')")
+            db.executemany("insert into passages values (?, ?)", ((n, p) for n, text in texts.items() for p in passages(text)))
+            db.execute("create table meta (digest text)")
+            db.execute("insert into meta values (?)", (digest,))
+            db.commit()
+        os.replace(part, self.path)
+
+    def search(self, query):
+        try:
+            with closing(sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)) as db:
+                rows = db.execute("select chapter, snippet(passages, 1, '', '', '…', 48) from passages where passages match ? "
+                                  "order by rank limit ?", (query, HITS)).fetchall()
+        except sqlite3.Error as exc:
+            return f"(query error: {exc})"
+        return "\n".join(f"- ch{c}: \"{' '.join(s.split())}\"" for c, s in rows) or "(no results)"
 
 
-def description(entity, facts):
-    own = set() if is_stub(entity) else stems(" ".join(w for n in names_of(entity) for w in n.split() if w[:1].isupper()))
-    docs = [(None, stems(" ".join(names_of(entity)) + " " + (entity["summary"] or "")), None)]
-    return [(n, terms - own, f) for n, terms, f in docs + [(f["chapter"], stems(f["claim"]), f) for f in facts]]
+class Search:
+    def __init__(self, workdir, kb, by_entity, index):
+        self.workdir, self.kb, self.by_entity, self.index = workdir, kb, by_entity, index
+        self.last = max(kb.synopses)
 
-
-class Descriptors:
-    def __init__(self, workdir, kb, by_entity, hedged, cap=6, radius=300):
-        self.workdir, self.kb, self.by_entity, self.hedged, self.cap, self.radius = workdir, kb, by_entity, hedged, cap, radius
-        self.people = sorted(n for n, e in kb.entities.items() if e["type"] == "character" and not is_stub(e))
-        self.seen = appearances(workdir, kb)
-        characters = [n for n, e in kb.entities.items() if e["type"] == "character"]
-        self.docs = {n: description(kb.entities[n], by_entity.get(n, [])) for n in characters}
-        self.terms = {n: set().union(*(terms for _, terms, _ in docs)) for n, docs in self.docs.items()}
-        df = Counter(t for terms in self.terms.values() for t in terms)
-        self.idf = {t: math.log(len(characters) / k) for t, k in df.items()}
-        index = NameIndex({p: names_of(kb.entities[p]) for p in self.people})
-        self.mentions = {n: index.mentions(chapter_text(str(workdir), n)) for n in sorted(kb.synopses)}
-
-    def near(self, descriptor, anchor, first):
-        hits = {}
-        if not anchor:
-            return hits
-        for n in [c for c in self.mentions if c >= first]:
-            text, mentions = chapter_text(str(self.workdir), n), self.mentions[n]
-            at = [pos for pos, _ in mentions]
-            for m in anchor.finditer(text):
-                for _, p in mentions[bisect_left(at, m.start() - self.radius):bisect_right(at, m.end() + self.radius)]:
-                    if n not in hits.setdefault(p, {}):
-                        hits[p][n] = text_window(text, m.start(), m.end(), self.radius)
-        return hits
-
-    def told(self, descriptor, person):
-        mine, first = self.terms[descriptor], self.kb.entities[descriptor]["first_chapter"]
-        scored = []
-        for n, terms, f in self.docs[person]:
-            shared = mine & terms
-            if len(shared) >= 2 and (n is None or n >= first):
-                scored.append((sum(self.idf[t] for t in shared), len(shared), f))
-        return sorted(scored, key=lambda x: -x[0])
-
-    def candidates(self, descriptor, near):
-        mine = self.seen.get(descriptor, set())
-        score = {p: len(self.seen.get(p, set()) & mine) + len(near.get(p, {})) for p in self.people}
-        hedged = [p for p in self.hedged.get(descriptor, []) if p in score]
-        alike = {p: max(told) for p in self.people if (told := [s for s, k, _ in self.told(descriptor, p) if k >= 3])}
-        described = sorted(alike, key=lambda p: (-alike[p], p))[:self.cap // 2]
-        ranked = sorted((p for p in self.people if score[p]), key=lambda p: (-score[p], p))
-        return tuple(dict.fromkeys(hedged + described + ranked))[:self.cap]
-
-    def told_passages(self, descriptor, person):
-        found = []
-        for _, _, f in self.told(descriptor, person):
-            if f is None:
-                continue
-            text = chapter_text(str(self.workdir), f["chapter"])
-            span = next((s["span"] for q in f["quotes"] if (s := locate_quote(text, q))["ok"] and s["span"]), None)
-            if span:
-                found.append((f["chapter"], text_window(text, span[0], span[1], self.radius)))
-            if len(found) == 2:
-                break
-        return found
-
-    def scenes(self, descriptor, anchor):
-        found = []
-        for n in sorted(self.seen.get(descriptor, ()))[:3]:
-            text = chapter_text(str(self.workdir), n)
-            quotes = [q for f in self.by_entity.get(descriptor, []) if f["chapter"] == n for q in f["quotes"]]
-            spans = (s["span"] for q in quotes if (s := locate_quote(text, q))["ok"] and s["span"])
-            hits = ((m.start(), m.end()) for m in anchor.finditer(text)) if anchor else iter(())
-            span = next(spans, None) or next(hits, None)
-            if span:
-                found.append((n, text_window(text, span[0], span[1], 2 * self.radius)))
-        return found
-
-    def passages(self, descriptor, anchor, candidates, near, limit=12):
-        found = self.scenes(descriptor, anchor)
-        for p in candidates:
-            found += [h for h in self.told_passages(descriptor, p) if h not in found]
-        for p in candidates:
-            hits = sorted(near.get(p, {}).items())
-            found += [h for h in dict.fromkeys(hits[:1] + hits[-1:]) if h[0] not in {n for n, _ in found}]
-        return sorted(found[:limit])
-
-    def card(self, name):
-        e = self.kb.entities[name]
-        facts = sorted(self.by_entity.get(name, []), key=lambda f: f["chapter"])[:6]
-        lines = [f"Name: {e['name']}", f"Chapters: {e['first_chapter']} to {e['last_chapter']}", f"Summary: {e['summary'] or 'none'}"]
-        return "\n".join(lines + [f"- ch{f['chapter']}: {f['claim']}" for f in facts])
-
-    def identify(self, descriptor):
-        anchor = anchor_pattern(self.kb, descriptor, self.people)
-        role = anchor is None
-        first = 1 if role else self.kb.entities[descriptor]["first_chapter"]
-        anchor = role_pattern(self.kb, descriptor) if role else anchor
-        near = self.near(descriptor, anchor, first)
-        candidates = self.candidates(descriptor, near)
-        if not candidates:
-            return Identification(descriptor, candidates)
-        passages = self.passages(descriptor, anchor, candidates, near)
-        listed = "\n".join(f"- {p}" + (f" (also {', '.join(self.kb.entities[p]['aliases'])})" if self.kb.entities[p]["aliases"] else "")
-                           + f": {self.kb.entities[p]['summary'] or 'no summary'}" for p in candidates)
-        by_key = {name_key(p): p for p in candidates}
-
-        def problem(reply):
-            basis = reply.get("basis")
-            if basis not in BASES:
+    def problem(self, page, final):
+        def check(reply):
+            if "answer" not in reply:
+                if final:
+                    return "searching is over; reply with an answer object"
+                return None if isinstance(reply.get("search"), str) and reply["search"].strip() else 'reply with {"search": ...} or {"answer": ...}'
+            if reply["answer"] is None:
+                return None
+            if reply.get("basis") not in BASES:
                 return f"basis must be one of {', '.join(BASES)}"
-            if basis == "none":
-                return None
-            if not isinstance(reply.get("same_individual"), bool):
-                return "same_individual must be true or false"
-            if not reply["same_individual"]:
-                return None
-            candidate = by_key.get(name_key(reply.get("candidate") or ""))
-            if not candidate:
-                return f"candidate {reply.get('candidate')!r} is not one of the named characters listed"
             n = reply.get("chapter")
-            if not isinstance(n, int) or n not in self.kb.synopses or n < first:
-                return f"chapter {n!r} is not a chapter from {first} on"
+            if not isinstance(n, int) or n not in self.kb.synopses:
+                return f"chapter {n!r} is not a chapter from 1 to {self.last}"
             text = chapter_text(str(self.workdir), n)
             found = locate_quote(text, str(reply.get("quote") or ""))
             if not (found["ok"] and found["span"]):
-                return f"the quote is not one contiguous span of chapter {n}; copy one or two adjacent sentences exactly"
+                return f"the quote is not in chapter {n}; copy one or two adjacent sentences exactly from a search result"
+            answer = self.kb.resolve(str(reply["answer"]))
+            if answer is None:
+                return f"no wiki page is titled or aliased \"{reply['answer']}\""
+            if answer == page:
+                return f"\"{reply['answer']}\" is this page itself; answer null if it has no other name"
             around = text[max(0, found["span"][0] - 1000):found["span"][1] + 1000]
-            if not name_pattern(names_of(self.kb.entities[candidate]) + short_names(self.kb, candidate)).search(around):
-                return f"the text around the quote in chapter {n} does not name {candidate}"
+            if not name_pattern(names_of(self.kb.entities[answer]) + short_names(self.kb, answer)).search(around):
+                return f"the text around the quote in chapter {n} does not name {answer}"
             return None
+        return check
 
+    def identify(self, page):
+        card = entity_card(self.kb, page, self.by_entity.get(page, []), page)
+        history, turn = "", 1
         try:
-            reply = cached_llm(self.workdir, "identify", IDENTIFY_PROMPT.format(
-                name=descriptor, card=self.card(descriptor), candidates=listed,
-                passages="\n".join(f"- ch{n}: \"{text}\"" for n, text in passages) or "(none)"), check=problem)
+            while True:
+                final = turn > SEARCHES
+                reply = cached_llm(self.workdir, "identity", SEARCH_PROMPT.format(
+                    card=card, last=self.last, hits=HITS, possession=POSSESSION, history=history, turn=turn, turns=SEARCHES + 1,
+                    ask=ASK_ANSWER if final else ASK_SEARCH), check=self.problem(page, final))
+                if "answer" in reply:
+                    break
+                history += f"\nSEARCH {turn}: {reply['search']}\n{self.index.search(reply['search'])}\n"
+                turn += 1
         except LLMError:
-            return Identification(descriptor, candidates)
-        if reply["basis"] == "none" or not reply["same_individual"]:
-            return Identification(descriptor, candidates)
-        return Identification(descriptor, candidates, reply["basis"], by_key[name_key(reply["candidate"])], reply["chapter"],
-                              str(reply["quote"]), str(reply.get("reason") or "").strip())
+            return None
+        if reply["answer"] is None:
+            return None
+        return Finding(page, self.kb.resolve(reply["answer"]), reply["basis"], reply["chapter"], str(reply["quote"]))
 
 
-def identify_descriptors(workdir, kb, by_entity, hedged, settled, pool):
-    descriptors = sorted(n for n, e in kb.entities.items() if e["type"] == "character" and is_stub(e) and n not in settled)
-    finder = Descriptors(workdir, kb, by_entity, hedged)
-    return list(pool.map(finder.identify, descriptors))
+def unfit(kb, finding):
+    a, b = (kb.entities[x]["type"] for x in (finding.page, finding.answer))
+    if kb.kept_apart(finding.page, finding.answer):
+        return "kept apart"
+    return None if kb.same_kind(a, b) else f"different kinds, {a} and {b}"
+
+
+def identify_pages(workdir, kb, by_entity, settled, pool):
+    pages = sorted(n for n, e in kb.entities.items() if is_stub(e) and n not in settled)
+    if not pages or not kb.synopses:
+        return []
+    if not has_fts5():
+        log(workdir, "  identity search skipped: this Python's sqlite3 has no FTS5")
+        return []
+    texts = {n: chapter_text(str(workdir), n) for n in sorted(kb.synopses)}
+    search = Search(workdir, kb, by_entity, Passages(Path(workdir) / "passages.db", texts))
+    kept = []
+    for f in filter(None, pool.map(search.identify, pages)):
+        if why := unfit(kb, f):
+            print(f"{'DROPPED':<34} {f.page} -> {f.answer}: {why}")
+        else:
+            kept.append(f)
+    return kept

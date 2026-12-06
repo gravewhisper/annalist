@@ -86,7 +86,7 @@ REPLIES = [
     {"purpose": "reveal", "contains": "ENTRY A: Church of Ashlight",
      "reply": {"chapter": 4, "quote": "The Church of the Veil rang its bells, and the Church of Ashlight answered."}},
     {"purpose": "reveal", "reply": {"chapter": None, "quote": ""}},
-    {"purpose": "identify", "reply": {"candidate": "", "basis": "none", "chapter": None, "quote": ""}},
+    {"purpose": "identity", "reply": {"answer": None}},
     {"purpose": "summary", "contains": "Neve sensed the approach of Frost", "reply": {"summary": "Neve, at the end."}},
     {"purpose": "summary", "contains": "Neve walked past", "reply": {"summary": "Neve, a pilgrim so far."}},
     {"purpose": "summary", "reply": {"summary": "Another entry."}},

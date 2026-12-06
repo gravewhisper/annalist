@@ -1,6 +1,7 @@
 import unittest
 
-from annalist.resolve import claimed_pairs, CLAIMED, RESOLVE_PROMPT
+from annalist.identify import POSSESSION
+from annalist.resolve import claimed_pairs, RESOLVE_PROMPT
 from annalist.state import Knowledge
 
 
@@ -63,7 +64,7 @@ class AliasClaimTest(unittest.TestCase):
         kb = self.read(*self.opening(), chapter(4, [person("Count Orvell", "Grey Lantern")]))
         self.assertEqual(list(claimed_pairs(kb)), [("Count Orvell", "Serrin Vale", "alias-claimed: 'Grey Lantern' in ch4")])
         self.assertIn("{listing}", RESOLVE_PROMPT)
-        self.assertIn("marionette", CLAIMED)
+        self.assertIn("marionette", POSSESSION)
 
     def test_a_name_listed_as_its_own_entity_does_not_join_another_entry_by_alias(self):
         father = person("Aubric", summary="Calls himself Aubric.")

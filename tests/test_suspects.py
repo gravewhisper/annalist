@@ -58,14 +58,15 @@ EXTRACTIONS = {
 }
 
 REPLIES = [
-    {"purpose": "identify", "contains": "Master Corin Dale, who kept a school", "reply": {
-        "candidate": "Corin Dale", "basis": "explicit", "same_individual": True, "chapter": 1, "quote": TEACHER_QUOTE, "reason": "Named."}},
-    {"purpose": "identify", "contains": "Lady Veyra, wearing a long grey robe", "reply": {
-        "candidate": "Lady Veyra", "basis": "implied", "same_individual": True, "chapter": 6, "quote": ROBE_QUOTE, "reason": "Same robe."}},
-    {"purpose": "identify", "reply": {"candidate": "", "basis": "none", "same_individual": False, "chapter": None, "quote": "", "reason": "No."}},
+    {"purpose": "identity", "contains": "Name: Ilse's teacher", "reply": {
+        "answer": "Corin Dale", "basis": "explicit", "chapter": 1, "quote": TEACHER_QUOTE}},
+    {"purpose": "identity", "contains": "Name: Grey-robed woman", "reply": {
+        "answer": "Lady Veyra", "basis": "implied", "chapter": 6, "quote": ROBE_QUOTE}},
+    {"purpose": "identity", "reply": {"answer": None}},
     {"purpose": "suspect", "contains": "How could Master Fenwick be the same man", "reply": {
         "basis": "implied", "same_individual": True, "chapter": 5, "quote": DOUBT_QUOTE, "reason": "Ilse suspects it."}},
     {"purpose": "suspect", "reply": {"basis": "none", "same_individual": False, "chapter": None, "quote": "", "reason": "No."}},
+    {"purpose": "resolve", "contains": "descends into as a vessel", "reply": {"same": True, "canonical_name": "Corin Dale", "reason": "Named."}},
     {"purpose": "resolve", "reply": {"same": False, "canonical_name": "", "reason": "Different."}},
     {"purpose": "relate", "contains": "CHAPTER 7: The Daughter", "reply": {"relations": [
         {"source": "Grey-robed woman", "type": "daughter of", "target": "Corin Dale", "quote": DAUGHTER_QUOTE,

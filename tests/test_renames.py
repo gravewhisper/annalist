@@ -60,7 +60,7 @@ REPLIES = [
     {"purpose": "resolve", "contains": "Name: Old Track\n", "reply": same("Salt Road")},
     {"purpose": "resolve", "reply": {"same": False, "canonical_name": "", "reason": "Different."}},
     {"purpose": "reveal", "reply": {"chapter": None, "quote": ""}},
-    {"purpose": "identify", "reply": {"candidate": "", "basis": "none", "chapter": None, "quote": ""}},
+    {"purpose": "identity", "reply": {"answer": None}},
 ]
 
 

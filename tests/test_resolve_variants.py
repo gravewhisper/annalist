@@ -89,7 +89,7 @@ REPLIES = [
     {"purpose": "reveal", "contains": "ENTRY A: Grey mitten", "reply": {"chapter": 3, "quote": GRIP_QUOTE}},
     {"purpose": "reveal", "contains": "ENTRY A: Bone whistle", "reply": {"chapter": 3, "quote": FALSE_REED_QUOTE}},
     {"purpose": "reveal", "reply": {"chapter": None, "quote": ""}},
-    {"purpose": "identify", "reply": {"candidate": "", "basis": "none", "chapter": None, "quote": ""}},
+    {"purpose": "identity", "reply": {"answer": None}},
 ]
 
 
