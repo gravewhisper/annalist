@@ -1,6 +1,8 @@
 import re
+from collections import Counter
 
 from .backends import ConfigError
+from .names import slug
 
 
 ORDINALS = ("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth "
@@ -52,6 +54,12 @@ def spans(starts, last):
     starts[0] = (1, starts[0][1])
     ends = [s - 1 for s, _ in starts[1:]] + [last]
     return [{"name": name, "from": s, "to": e} for (s, name), e in zip(starts, ends)]
+
+
+def volume_ids(volumes):
+    """Each volume's id by its first chapter: its name, plus that chapter when another volume's name reads the same."""
+    names = Counter(slug(v["name"]) for v in volumes)
+    return {v["from"]: slug(v["name"]) + (f"-ch{v['from']}" if names[slug(v["name"])] > 1 else "") for v in volumes}
 
 
 def plausible(volumes, last):

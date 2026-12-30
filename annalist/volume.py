@@ -3,9 +3,9 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from .boundaries import volume_ids
 from .files import read_json, write_json
 from .llm import cached_llm
-from .names import slug
 from .render import ARCS_FILE, render_targets
 from .state import load_states, timeline_role
 
@@ -98,6 +98,10 @@ def synopsis_lines(workdir, kb, lo, hi):
     return lambda a, b: "\n".join(f"Ch {n} ({titles[n]}): {kb.synopses[n]}" for n in range(a, b + 1))
 
 
+def replaces(entry, stored):
+    return stored["name"] == entry["name"] and stored["from"] <= entry["read"] and entry["from"] <= stored["read"]
+
+
 def close_arcs(workdir, name, lo, hi, read, synopses):
     """A closed arc is frozen, so a rebuild with more chapters read divides only the chapters after it. Until the volume
     ends, the last arc of a division stays open. Names come from each arc's own synopses, never from later chapters."""
@@ -119,13 +123,18 @@ def close_arcs(workdir, name, lo, hi, read, synopses):
                                "start": a["start"], "end": a["end"], "summary": str(r.get("summary") or "").strip()}
                               for a, r in zip(closed, replies)]
     entry["read"] = read
-    write_json(workdir / ARCS_FILE, {"volumes": sorted([v for v in stored if v["name"] != name] + [entry], key=lambda v: v["from"])})
+    write_json(workdir / ARCS_FILE, {"volumes": sorted([v for v in stored if not replaces(entry, v)] + [entry], key=lambda v: v["from"])})
     return entry["arcs"]
 
 
 def cmd_open_volume(workdir, name, lo, hi, read):
     kb = load_states(workdir, until=read)
     close_arcs(workdir, name, lo, hi, read, synopsis_lines(workdir, kb, lo, read))
+
+
+def volume_id(workdir, name, lo):
+    others = [v for v in read_json(workdir / "volumes.json", {"volumes": []})["volumes"] if v["from"] != lo]
+    return volume_ids(others + [{"name": name, "from": lo}])[lo]
 
 
 def write_volume(workdir, name, lo, hi):
@@ -144,8 +153,9 @@ def write_volume(workdir, name, lo, hi):
                     if o["value"] == "revived" and d["chapter"] < o["chapter"] <= hi and o.get("quote_ok")]
         if revivals:
             d["revived"] = revivals[0]
-    write_json(workdir / "volumes" / f"{slug(name)}.json",
-               {"name": name, "from": lo, "to": hi, "arcs": arcs, "page": page,
+    vid = volume_id(workdir, name, lo)
+    write_json(workdir / "volumes" / f"{vid}.json",
+               {"name": name, "id": vid, "from": lo, "to": hi, "arcs": arcs, "page": page,
                 "key_events": key_events(workdir, kb, arcs), "deaths": deaths})
     print(f"{len(deaths)} deaths")
 
@@ -155,4 +165,4 @@ def cmd_volume(args):
     hi = args.end
     write_volume(workdir, args.name, args.start, hi)
     render_targets(workdir, [hi], 4, html_pages=True)
-    print(f"volume page: {workdir / f'wiki-ch{hi:04d}' / 'volumes' / (slug(args.name) + '.md')}")
+    print(f"volume page: {workdir / f'wiki-ch{hi:04d}' / 'volumes' / (volume_id(workdir, args.name, args.start) + '.md')}")
