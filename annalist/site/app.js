@@ -8,6 +8,7 @@ const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 const label = key => cap(key.replace(/_/g, ' '));
 const catName = t => { const l = D.book.labels?.[t]; return l && l.chapter <= S.n ? cap(l.text) : cap(plural(t)); };
 const plural = t => t === 'uncategorized' ? t : /[^aeiou]y$/.test(t) ? t.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(t) ? t + 'es' : t + 's';
+const volWord = () => D.book.volume_word || 'volume';
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -337,7 +338,7 @@ function renderSide(c) {
   const item = (go, text, n) => `<a ${goTo(go)} class="${S.p === go ? 'on' : ''}">${esc(text)}${n != null ? ` <span>${n}</span>` : ''}</a>`;
   $('side').innerHTML = `<h4>Navigate</h4>${item('home', 'Home')}${item('chapters', 'Chapters', S.n)}${item('mysteries', 'Mysteries', qs.filter(x => x === 'open' || x === 'partial').length)}${item('graph', 'Graph')}`
     + (D.checks?.length ? item('checks', 'Needs checking', openChecks().length) : '')
-    + (vols.length ? `<h4>Volumes</h4>${vols.map(v => item('v:' + v.id, v.name)).join('')}` : '')
+    + (vols.length ? `<h4>${esc(cap(plural(volWord())))}</h4>${vols.map(v => item('v:' + v.id, v.name)).join('')}` : '')
     + `<h4>Categories</h4>${types.map(t => item('cat:' + t, catName(t), c[t])).join('')}`;
 }
 
@@ -382,7 +383,7 @@ function renderHome(c) {
   <div class="stats"><div class="stat"><b>${D.entities.filter(full).length}</b>entries</div><div class="stat"><b>${visFactsAll()}</b>facts</div><div class="stat"><b>${qs.filter(x => x === 'open').length}</b>open mysteries</div><div class="stat"><b>${qs.filter(x => x === 'partial').length}</b>with leads</div><div class="stat"><b>${qs.filter(settled).length}</b>solved</div></div>
   ${portal()}
   <h2>Latest chapters</h2><div class="cards">${chs.map(ch => chapterCard(ch)).join('')}</div>
-  ${vols.length ? `<h2>Volumes</h2><div class="cards">${vols.map(v => `<a class="ccard" ${goTo(`v:${v.id}`)}><div><span class="chip">Ch ${v.from} to ${v.to}</span></div><h3>${esc(v.name)}</h3><p>${S.n >= v.to ? 'Complete' : 'In progress'}</p></a>`).join('')}</div>` : ''}
+  ${vols.length ? `<h2>${esc(cap(plural(volWord())))}</h2><div class="cards">${vols.map(v => `<a class="ccard" ${goTo(`v:${v.id}`)}><div><span class="chip">Ch ${v.from} to ${v.to}</span></div><h3>${esc(v.name)}</h3><p>${S.n >= v.to ? 'Complete' : 'In progress'}</p></a>`).join('')}</div>` : ''}
   <h2>Categories</h2><div class="cats">${types.map(t => `<a class="cat" ${goTo(`cat:${t}`)}>${esc(catName(t))}<span>${c[t]}</span></a>`).join('')}</div>
   <h2>Recently introduced</h2><ul class="list">${recent.map(e => entRow(e)).join('')}</ul></div>`;
 }
@@ -774,7 +775,7 @@ function renderChapter(n) {
 
 function renderVolume(id) {
   const v = D.volumes.find(x => x.id === id);
-  if (!v || v.from > S.n) return `<h1>Volume</h1><p class="muted">This volume starts after chapter ${S.n}.</p>`;
+  if (!v || v.from > S.n) return `<h1>${esc(cap(volWord()))}</h1><p class="muted">This ${esc(volWord())} starts after chapter ${S.n}.</p>`;
   const done = S.n >= v.to;
   const arcs = v.arcs.filter(a => a.start <= S.n);
   const events = until(v.key_events);
@@ -788,7 +789,7 @@ function renderVolume(id) {
     return `<div class="chgroup"><h4><span class="chip">Ch ${a.start} to ${S.n}</span> Current arc</h4><div class="note">You are in the middle of this arc. Its summary unlocks at chapter ${a.end}. Chapter synopses so far:</div>${sofar.map(c => `<p>${chLink(c.n)} ${linkify(c.synopsis, null, c.n)}</p>`).join('')}</div>`;
   }).join('');
   return `<div class="crumbs"><a ${goTo('home')}>Home</a></div><h1>${esc(v.name)}</h1><div class="subtitle">Chapters ${v.from} to ${v.to}${done ? '' : ` &middot; read up to ${S.n}`}</div>
-  ${done && v.overview ? `<h2>Overview</h2><div class="prose"><p>${linkify(v.overview)}</p></div>` : `<div class="note">The volume overview and character arcs unlock when you finish chapter ${v.to}.</div>`}
+  ${done && v.overview ? `<h2>Overview</h2><div class="prose"><p>${linkify(v.overview)}</p></div>` : `<div class="note">The ${esc(volWord())} overview and character arcs unlock when you finish chapter ${v.to}.</div>`}
   <h2>Plot by arc</h2>${arcHtml}
   ${events.length ? `<h2>Key events</h2><ul class="list">${events.map(k => `<li><span class="ch">${k.chapters.map(c => 'Ch ' + c).join(', ')}</span><span>${linkify(k.event, null, k.chapters[0])}</span></li>`).join('')}</ul>` : ''}
   ${done && v.development.length ? `<h2>Character development</h2>${v.development.map(d => `<div class="chgroup"><h4>${linkify(d.character)}</h4><div class="prose"><p>${linkify(d.development)}</p></div></div>`).join('')}` : ''}
@@ -2893,7 +2894,7 @@ function render() {
   if (vol) {
     vb.textContent = vol.label;
     vb.classList.toggle('end', vol.end);
-    vb.title = vol.end ? 'Everything up to the end of this volume is shown' : 'Jump to the end of this volume';
+    vb.title = vol.end ? `Everything up to the end of this ${volWord()} is shown` : `Jump to the end of this ${volWord()}`;
   }
   $('brand').href = '#' + hashFor({p: 'home', tab: '', m: ''});
   const c = counts();

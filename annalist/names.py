@@ -83,6 +83,12 @@ def name_tokens(name):
     return {w for w in words if len(w) >= 3 and w not in ROLE_WORDS and w not in FUNCTION_WORDS}
 
 
+def plural(t):
+    if re.search(r"[^aeiou]y$", t):
+        return t[:-1] + "ies"
+    return t + "es" if re.search(r"(s|x|ch|sh)$", t) else t + "s"
+
+
 def singular(word):
     if re.search(r"(?:ss|sh|ch|x|z)es$", word):
         return word[:-2]

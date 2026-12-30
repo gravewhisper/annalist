@@ -18,7 +18,7 @@ from .epub import cmd_extract, extract_book
 from .estimate import estimate
 from .export import cmd_export
 from .families import cmd_families
-from .files import read_json, run_lock, write_json
+from .files import read_json, run_lock, volume_word, write_json
 from .ladders import cmd_ladders, generate_ladder, ladder_needed
 from .leads import cmd_leads
 from .llm import ASKED, BudgetSpent, LLMError, LLMUnavailable, spent_since
@@ -273,7 +273,7 @@ STAGES = (
 
 
 UNSTAMPED_BOOK_KEYS = ("backend", "models")
-DISPLAY_BOOK_KEYS = ("title", "theme", "review_tools")
+DISPLAY_BOOK_KEYS = ("title", "theme", "review_tools", "volume_word")
 
 
 def file_digest(path):
@@ -291,6 +291,8 @@ def digest(run, stage):
     if stage.name == "export":
         book = read_json(run.workdir / "book.json", {})
         h.update(json.dumps({k: book.get(k) for k in DISPLAY_BOOK_KEYS}, sort_keys=True).encode())
+    if stage.name == "render":
+        h.update(volume_word(run.workdir).encode())
     for rel in stage.inputs:
         rel, _, key = rel.partition("#")
         path = run.workdir / rel

@@ -54,6 +54,12 @@ def review_tools(workdir):
     return read_json(Path(workdir) / "book.json", {}).get("review_tools") is True
 
 
+def volume_word(workdir):
+    """What the wiki calls a volume to its readers: volume_word in book.json, such as "part", or "volume"."""
+    word = read_json(Path(workdir) / "book.json", {}).get("volume_word")
+    return word.strip().lower() if isinstance(word, str) and word.strip() else "volume"
+
+
 def last_chapter(workdir):
     """The chapter book.json names as the story's last, or None; chapters after it, such as side stories, stay out of the wiki."""
     end = read_json(Path(workdir) / "book.json", {}).get("last_chapter")

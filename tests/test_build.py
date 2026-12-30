@@ -306,6 +306,23 @@ class CodeChangeTest(unittest.TestCase):
         self.assertIs(self.book.json("site/data/wiki.json")["book"]["review_tools"], True)
         self.assertEqual(len(self.book.calls()), self.calls)
 
+    def test_a_volume_word_in_book_json_renames_volumes_for_readers_and_asks_the_model_nothing(self):
+        path = self.book.workdir / "site" / "data" / "wiki.json"
+        views = ["home@1", "home@5", "volume:the-salt-ledger@1", "volume:none@1"]
+        shown = lambda: " ".join(site_views(path, *views).values())
+        markdown = lambda: "".join((self.book.workdir / "wiki" / p).read_text(encoding="utf-8") for p in ("index.md", "volumes/the-salt-ledger.md"))
+        self.assertNotIn("volume_word", self.book.json("site/data/wiki.json")["book"])
+        self.assertTrue(all(text in shown() for text in ("<h2>Volumes</h2>", "The volume overview", "<h1>Volume</h1>", "This volume starts")))
+        self.assertTrue(all(text in markdown() for text in ("## Volumes", "left open at volume end")))
+        book = {**self.book.json("book.json"), "volume_word": "Part"}
+        (self.book.workdir / "book.json").write_text(json.dumps(book), encoding="utf-8")
+        rebuilt = self.book.build()
+        self.assertEqual(ran(rebuilt.stdout), ["render", "export"])
+        self.assertEqual(len(self.book.calls()), self.calls)
+        self.assertTrue(all(text in shown() for text in ("<h2>Parts</h2>", "The part overview", "<h1>Part</h1>", "This part starts")))
+        self.assertTrue(all(text in markdown() for text in ("## Parts", "left open at part end")))
+        self.assertNotRegex(re.sub(r"<[^>]*>", " ", shown()), r"(?i)\bvolumes?\b")
+
     def test_a_theme_kept_for_the_books_title_styles_the_site_without_a_theme_flag(self):
         self.assertEqual(self.book.json("site/data/wiki.json")["book"]["theme"], {})
         self.book.edit_code("themes/lotm.json", '"title": "Lord of the Mysteries"', '"title": "The Salt Ledger"')

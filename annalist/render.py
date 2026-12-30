@@ -8,10 +8,10 @@ from pathlib import Path
 from .backends import load_settings
 from .book import load_book
 from .corrections import correct_profiles, EVERY_CORRECTION, kept_deaths
-from .files import read_json, write_atomic
+from .files import read_json, volume_word, write_atomic
 from .families import wording_key
 from .llm import cached_llm, must_hit, UNLIMITED
-from .names import display_names, name_key, slug
+from .names import display_names, name_key, plural, slug
 from .pages import PageName, read_pages
 from .profile import page_profiles
 from .state import load_states, timeline_line, timeline_role, timeline_tag, UNRESOLVED
@@ -172,7 +172,7 @@ def ending_groups(opens):
     return implied, mysteries, loose
 
 
-def volume_markdown(spec, kb, paths, chapter_link, power_types):
+def volume_markdown(spec, kb, paths, chapter_link, power_types, word):
     lo, hi, page = spec["from"], spec["to"], spec["page"]
 
     def link(n):
@@ -225,7 +225,7 @@ def volume_markdown(spec, kb, paths, chapter_link, power_types):
     _, threads, loose = ending_groups([q for q in kb.questions.values() if q["status"] in UNRESOLVED])
     lines += ["## Mysteries and open threads", "",
               f"- [Mysteries raised and resolved]({base}-mysteries.md): {len(resolved)} payoffs",
-              f"- [Threads left open at volume end]({base}-threads.md): {len(threads)} questions"
+              f"- [Threads left open at {word} end]({base}-threads.md): {len(threads)} questions"
               + (f", {len(loose)} loose ends" if loose else ""), ""]
     mysteries = [f"# {spec['name']}: mysteries raised and resolved", "", f"[Back to {spec['name']}]({base}.md)", ""]
     mysteries += item_list([f"**{q['question']}** Raised in ch {link(q['chapter'])}, resolved in ch {link(q['resolved_chapter'])}: {q['answer']} *Payoff:* {q.get('payoff', '')}"
@@ -660,11 +660,11 @@ def write_view(view, reply, html_pages):
     volumes = sorted((json.loads(p.read_text(encoding="utf-8")) for p in (workdir / "volumes").glob("*.json")), key=lambda v: (v["from"], v["to"]))
     volumes = [v for v in volumes if v["to"] <= until]
     if volumes:
-        index += ["## Volumes", ""]
+        index += [f"## {plural(volume_word(workdir)).capitalize()}", ""]
     for v in volumes:
         index.append(f"- [{v['name']}](volumes/{slug(v['name'])}.md): chapters {v['from']} to {v['to']}")
         pages.update(volume_markdown(v, load_states(workdir, until=v["to"], ladders=True, corrections=EVERY_CORRECTION, only_mysteries=True), paths, chapter_link,
-                                     load_book(workdir)["power_types"]))
+                                     load_book(workdir)["power_types"], volume_word(workdir)))
     if volumes:
         index.append("")
     for t in sorted(types, key=lambda t: (-len(types[t]), t)):

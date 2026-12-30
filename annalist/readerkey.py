@@ -8,7 +8,7 @@ from pathlib import Path
 from .backends import load_settings
 from .files import write_json
 from .llm import cached_llm, spent_since
-from .names import singular
+from .names import plural, singular
 from .scorecard import Item, Wiki, match_key, percent
 
 MATCH_RATIO = 0.6
@@ -240,12 +240,6 @@ def relation_items(wiki, names, n, relations):
             later = f"; first shown ch{min(x['chapter'] for x in rows)}" if rows else ""
             items.append(Item("relations", iid, "fail", f"no relation between them by ch{n}{later}", evidence))
     return items
-
-
-def plural(t):
-    if re.search(r"[^aeiou]y$", t):
-        return t[:-1] + "ies"
-    return t + "es" if re.search(r"(s|x|ch|sh)$", t) else t + "s"
 
 
 def ladder_steps(wiki, ladders, eid, n):
