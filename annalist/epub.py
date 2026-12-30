@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .boundaries import detect_volumes
 from .files import last_chapter, read_json, state_paths, write_atomic, write_json
+from .names import name_key
 
 
 OPF_NS = {"opf": "http://www.idpf.org/2007/opf"}
@@ -238,6 +239,44 @@ def split_documents(docs, labels, min_words):
     return out
 
 
+def contents_titles(entries):
+    """The contents' title for each document: a chapter's own entry before that of a part that opens in the same file."""
+    leaves, parts, todo = {}, {}, list(entries)
+    while todo:
+        e = todo.pop(0)
+        if e.href and e.label:
+            (parts if e.children else leaves).setdefault(e.href, e.label)
+        todo[:0] = e.children
+    return {**parts, **leaves}
+
+
+def title_words(text):
+    return " " + " ".join(re.findall(r"[^\W_]+", name_key(text))) + " "
+
+
+def agree(title, label):
+    title, label = title_words(title), title_words(label)
+    return bool(title.strip() and label.strip()) and (title in label or label in title)
+
+
+def chapter_titles(chapters, contents):
+    """chapters: (href, the file's title, paragraphs). Some epubs give every file the book's title, or a code, so the contents
+    come first, and a file's title is trusted for a chapter they leave out only when the other files' titles match them."""
+    listed = [agree(title, contents[href]) for href, title, _ in chapters if href in contents]
+    trusted = 2 * sum(listed) >= len(listed) if listed else len(chapters) < 2 or len({title for _, title, _ in chapters}) > 1
+    out = []
+    for href, title, paragraphs in chapters:
+        label, heading = title if "#" in href else contents.get(href), paragraphs[0]
+        if label:
+            unnumbered = re.search(r"[^\W\d]{2}", title) and title_words(label).endswith(title_words(title))
+            out.append(title if unnumbered else label)
+        elif title and (trusted or len(heading.split()) > HEADING_WORDS or heading.endswith(".")):
+            out.append(title)
+        else:
+            out.append(heading[:80])
+    return out
+
+
 def story_end(titles, last_text):
     title = next((t for t in reversed(titles[-2:]) if ENDING_TITLE.search(t)), None)
     if title:
@@ -286,18 +325,19 @@ def extract_book(epub, min_words=300):
     kept = iter(kept)
     docs = split_documents([(href, title, [(a, next(kept)) for a, _ in segments]) for href, title, segments in docs],
                            labels, min_words)
-    chapters, texts, skipped, last = [], [], [], []
+    chapters, texts, skipped, last, named = [], [], [], [], []
     for href, title, paragraphs in docs:
         words = sum(len(p.split()) for p in paragraphs)
         if not is_chapter(paragraphs, min_words):
             skipped.append((href, words))
             continue
         index = len(chapters) + 1
-        if not title:
-            title = paragraphs[0][:80]
         texts.append("\n\n".join(paragraphs) + "\n")
         chapters.append({"index": index, "title": title, "words": words, "href": href})
+        named.append((href, title, paragraphs))
         last = paragraphs
+    for chapter, title in zip(chapters, chapter_titles(named, contents_titles(package.toc))):
+        chapter["title"] = title
     ending = "the Project Gutenberg end marker" if gutenberg_end else story_end(
         [c["title"] for c in chapters], "\n\n".join(last))
     return Extraction(title=package.title or Path(epub).stem, docs=docs, chapters=chapters, texts=texts,
@@ -305,7 +345,7 @@ def extract_book(epub, min_words=300):
 
 
 def chapter_shape(chapters):
-    return [(c["index"], c["title"], c["words"]) for c in chapters]
+    return [(c["index"], c["words"]) for c in chapters]
 
 
 def cmd_extract(args):

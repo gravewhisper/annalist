@@ -107,6 +107,54 @@ class FrontMatterTest(unittest.TestCase):
         self.assertEqual([c["index"] for c in chapters], [1, 2, 3])
 
 
+class ChapterTitleTest(unittest.TestCase):
+    def titles(self, docs, toc=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_epub(Path(tmp) / "book.epub", docs, toc)
+            return [c["title"] for c in extract(Path(tmp) / "book.epub", Path(tmp) / "work")[0]]
+
+    def test_files_that_all_carry_the_books_title_take_their_titles_from_the_contents(self):
+        docs = [("The Moor", ["1", STORY]), ("The Moor", ["2", STORY]), ("The Moor", ["EPILOGUE", STORY])]
+        toc = [("1: Hounds", "d0.html", []), ("2: The Hall", "d1.html", []), ("Epilogue", "d2.html", [])]
+        self.assertEqual(self.titles(docs, toc), ["1: Hounds", "2: The Hall", "Epilogue"])
+
+    def test_a_chapter_the_contents_leave_out_takes_its_heading_when_the_files_carry_codes(self):
+        docs = [("c7J", ["PROLOGUE", STORY]), ("cE0", ["[ 1 ]", STORY]), ("c53", [STORY, STORY])]
+        self.assertEqual(self.titles(docs, [("Chapter 1", "d1.html", [])]), ["PROLOGUE", "Chapter 1", "c53"])
+
+    def test_a_chapter_the_contents_leave_out_keeps_its_own_title_when_the_others_match_the_contents(self):
+        docs = [("1", ["A line set above the chapter", STORY]), ("Postlude", ["A SERIES NAME", STORY])]
+        self.assertEqual(self.titles(docs, [("1. Hounds", "d0.html", [])]), ["1. Hounds", "Postlude"])
+
+    def test_titles_that_differ_from_the_contents_only_in_punctuation_match_them(self):
+        docs = [("1. The Hall", ["1", STORY]), ("Postlude", ["A SERIES NAME", STORY])]
+        self.assertEqual(self.titles(docs, [("1: The Hall", "d0.html", [])]), ["1. The Hall", "Postlude"])
+
+    def test_a_title_that_is_its_contents_entry_without_the_number_stays(self):
+        docs = [("The Hall", ["Chapter 1. The Hall", STORY]), ("Hounds", ["Chapter 2. Hounds", STORY])]
+        self.assertEqual(self.titles(docs, [("Chapter 1. The Hall", "d0.html", []), ("Chapter 2. Hounds", "d1.html", [])]), ["The Hall", "Hounds"])
+
+    def test_a_chapter_in_the_same_file_as_its_parts_heading_takes_the_chapters_entry(self):
+        docs = [("The Moor", ["Part One", "1", STORY]), ("The Moor", ["2", STORY])]
+        toc = [("Part One", "d0.html", [("1: Hounds", "d0.html#c1", []), ("2: The Hall", "d1.html", [])])]
+        self.assertEqual(self.titles(docs, toc), ["1: Hounds", "2: The Hall"])
+
+    def test_without_contents_one_title_on_every_file_gives_way_to_the_headings(self):
+        self.assertEqual(self.titles([("The Moor", ["Chapter One", STORY]), ("The Moor", ["Chapter Two", STORY])]), ["Chapter One", "Chapter Two"])
+        self.assertEqual(self.titles([("Dawn", ["I", STORY]), ("Dusk", ["II", STORY])]), ["Dawn", "Dusk"])
+
+    def test_a_read_made_under_the_old_titles_goes_on_under_the_new_ones(self):
+        docs = [("The Moor", ["1", STORY]), ("The Moor", ["2", STORY])]
+        with tempfile.TemporaryDirectory() as tmp:
+            epub, work = Path(tmp) / "book.epub", Path(tmp) / "work"
+            write_epub(epub, docs, [("1: Hounds", "d0.html", []), ("2: The Hall", "d1.html", [])])
+            chapters, _, _ = extract(epub, work)
+            (work / "chapters.json").write_text(json.dumps([{**c, "title": "The Moor"} for c in chapters]), encoding="utf-8")
+            (work / "state").mkdir()
+            (work / "state" / "0001.json").write_text("{}", encoding="utf-8")
+            self.assertEqual([c["title"] for c in extract(epub, work)[0]], ["1: Hounds", "2: The Hall"])
+
+
 class TocAnchorTest(unittest.TestCase):
     def test_a_document_holding_several_toc_chapters_splits_at_their_anchors(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -121,7 +169,7 @@ class TocAnchorTest(unittest.TestCase):
             chapters, texts, _ = extract(Path(tmp) / "book.epub", Path(tmp) / "work")
             volumes = from_toc(extract_book(Path(tmp) / "book.epub", min_words=5))
         self.assertEqual([(c["title"], c["href"]) for c in chapters], [
-            ("Opening", "OEBPS/d0.html"), ("Two", "OEBPS/d1.html#c2"), ("Three", "OEBPS/d1.html#c3"), ("Closing", "OEBPS/d2.html")])
+            ("One", "OEBPS/d0.html"), ("Two", "OEBPS/d1.html#c2"), ("Three", "OEBPS/d1.html#c3"), ("Four", "OEBPS/d2.html")])
         self.assertTrue(texts[0].rstrip().endswith("spills over here."))
         self.assertEqual([t.rstrip().split("\n\n")[:2] for t in texts[1:3]], [["Part Two", "Chapter 2"], ["Chapter 3", STORY]])
         self.assertEqual([c["words"] for c in chapters], [len(t.split()) for t in texts])
