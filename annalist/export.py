@@ -10,7 +10,7 @@ from .book import added_types
 from .checks import site_checks
 from .corrections import correct_profiles, EVERY_CORRECTION, kept_deaths
 from .families import line_family, read_families, read_lines
-from .files import read_json, review_tools
+from .files import read_json, review_tools, volume_word
 from .llm import cached_reply
 from .names import is_stub, name_key
 from .pages import read_pages
@@ -334,6 +334,8 @@ def cmd_export(args):
     if args.public and not data["book"]["public_domain"]:
         data = strip_quotes(data)
     data["book"]["text"] = not args.public
+    if volume_word(workdir) != "volume":
+        data["book"]["volume_word"] = volume_word(workdir)
     if not args.public and review_tools(workdir):
         data["book"]["review_tools"] = True
         data["checks"] = site_checks(workdir, data["entities"], data["facts"], data["book"]["max"])
