@@ -13,7 +13,7 @@ from typing import Callable
 from .answers import cmd_answers
 from .backends import parse_settings
 from .book import load_book
-from .boundaries import detect_volumes
+from .boundaries import detect_volumes, volume_ids
 from .epub import cmd_extract, extract_book
 from .estimate import estimate
 from .export import cmd_export
@@ -109,6 +109,10 @@ class Run:
     def eligible_volumes(self):
         return [v for v in self.volumes["volumes"] if v["to"] <= self.last]
 
+    def volume_files(self):
+        ids = volume_ids(self.volumes["volumes"])
+        return [f"{ids[v['from']]}.json" for v in self.eligible_volumes()]
+
 
 def all_read(run):
     return all(run.state(n).exists() for n in range(1, run.last + 1))
@@ -144,10 +148,9 @@ def started_volumes(run):
 
 
 def run_volumes(run):
-    keep = set()
+    keep = run.volume_files()
     for v in started_volumes(run):
         if v["to"] <= run.last:
-            keep.add(f"{slug(v['name'])}.json")
             write_volume(run.workdir, v["name"], v["from"], v["to"])
         else:
             cmd_open_volume(run.workdir, v["name"], v["from"], v["to"], run.last)
@@ -249,7 +252,7 @@ STAGES = (
           failed=failed_items("ending.json")),
     Stage("volumes", run_volumes,
           STATE + (*TYPED, "merges.json", "discover.json", "relate.json", "link.json", "vet.json", "leads.json", "sweep.json", "tiers.json", "profiles.json", "volumes.json"),
-          lambda run: [ARCS_FILE] + [f"volumes/{slug(v['name'])}.json" for v in run.eligible_volumes()], ("arcs", "arc", "volume", "events"),
+          lambda run: [ARCS_FILE] + [f"volumes/{name}" for name in run.volume_files()], ("arcs", "arc", "volume", "events"),
           skip=lambda run: None if started_volumes(run) else "no chapter read", code=("volume",)),
     Stage("proofread", lambda run: cmd_proofread(namespace(run, to=run.last, budget=run.args.budget,
                                                            started=read_json(run.workdir / STAMPS, {}).get("started"))),

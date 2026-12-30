@@ -1,7 +1,6 @@
 import hashlib
 import json
 import os
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -12,7 +11,7 @@ from .corrections import correct_profiles, EVERY_CORRECTION, kept_deaths
 from .families import line_family, read_families, read_lines
 from .files import read_json, review_tools
 from .llm import cached_reply
-from .names import is_stub, name_key
+from .names import is_stub, name_key, slug
 from .pages import read_pages
 from .profile import page_profiles
 from .render import checkpoint_prompts, closed_arcs, history_prompts, kept_prompts, reader_parts, summary_prompt, WRITTEN, written_prompt
@@ -128,7 +127,7 @@ def question_record(q, tier):
 
 def volume_record(v, kb):
     page = v.get("page") or {}
-    return {"name": v["name"], "id": re.sub(r"[^a-z0-9]+", "-", v["name"].lower()).strip("-"),
+    return {"name": v["name"], "id": v.get("id") or slug(v["name"]),
             "from": v["from"], "to": v["to"],
             "arcs": [{k: a[k] for k in ("name", "start", "end", "summary")} for a in v.get("arcs", [])],
             "key_events": [{k: e[k] for k in ("event", "chapters", "shown")} for e in v.get("key_events", [])],

@@ -220,7 +220,7 @@ def volume_markdown(spec, kb, paths, chapter_link, power_types):
     world = [f"{entity(e['name'])} *{e['type']}* (ch {link(e['first_chapter'])}): {e['summary']}" for e in introduced if e["type"] in power_types]
     if world:
         lines += ["## World introduced", ""] + item_list(world)
-    base = slug(spec["name"])
+    base = spec.get("id") or slug(spec["name"])
     resolved = [q for q in kb.questions.values() if q["status"] == "resolved" and lo <= q["resolved_chapter"] <= hi]
     _, threads, loose = ending_groups([q for q in kb.questions.values() if q["status"] in UNRESOLVED])
     lines += ["## Mysteries and open threads", "",
@@ -662,7 +662,7 @@ def write_view(view, reply, html_pages):
     if volumes:
         index += ["## Volumes", ""]
     for v in volumes:
-        index.append(f"- [{v['name']}](volumes/{slug(v['name'])}.md): chapters {v['from']} to {v['to']}")
+        index.append(f"- [{v['name']}](volumes/{v.get('id') or slug(v['name'])}.md): chapters {v['from']} to {v['to']}")
         pages.update(volume_markdown(v, load_states(workdir, until=v["to"], ladders=True, corrections=EVERY_CORRECTION, only_mysteries=True), paths, chapter_link,
                                      load_book(workdir)["power_types"]))
     if volumes:
