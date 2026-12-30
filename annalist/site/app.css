@@ -219,7 +219,7 @@ blockquote{margin:8px 0 8px 16px;padding:0 0 0 12px;border-left:2px solid var(--
   .brand{order:1;flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis}
   .themebtn{order:2}
   .searchwrap{order:3;flex-basis:100%;max-width:none}
-  .spoiler{order:4;flex-basis:100%}
+  .spoiler{order:4;flex-basis:100%;flex-wrap:wrap}
   .spoiler .ctitle{display:none}
   .volbadge{max-width:130px}
   .side{display:none;position:fixed;top:0;left:0;bottom:0;max-height:none;z-index:50;background:var(--bg);width:260px;box-shadow:var(--shadow)}
