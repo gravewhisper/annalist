@@ -23,6 +23,9 @@ HEADING = re.compile(rf"^({KINDS})\s+([\w]+)\b\s*[:.,\-–—]?\s*(.*)$", re.I)
 END_MARKER = re.compile(rf"^\(?\s*end of (?:the )?(?:(\w+)\s+)?({KINDS})(?:\s+(\w+))?\s*[:,.\-–—]*\s*(.*?)\s*\)?\W*$", re.I)
 
 
+SAMPLE = 0.25
+
+
 CHAPTER_NUMBER = re.compile(r"^(?:chapter|ch\.?)?\s*(\d+)\b", re.I)
 
 
@@ -124,11 +127,16 @@ def from_end_markers(book):
 
 
 def from_numbering(book):
+    """A volume starts where the chapter numbers start again at 1. A last one much shorter than the volume before it is a sample of the next book."""
     numbers = [number(m.group(1)) if (m := CHAPTER_NUMBER.match(c["title"].strip())) else None for c in book.chapters]
     starts = [(1, "Book 1")]
     for i, n in enumerate(numbers):
         if n == 1 and i and (numbers[i - 1] or 0) > 1 and (i + 1 == len(numbers) or numbers[i + 1] == 2):
             starts.append((i + 1, f"Book {len(starts) + 1}"))
+    if len(starts) > 1:
+        before, last = starts[-1][0] - starts[-2][0], len(numbers) - starts[-1][0] + 1
+        if last < SAMPLE * before:
+            starts.pop()
     return spans(starts, len(book.chapters)) if len(starts) > 1 else []
 
 
