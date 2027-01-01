@@ -1,5 +1,5 @@
 {
-  "sync_commit": "39320e5",
+  "sync_commit": "e5c0d0b",
   "covers": [
     {
       "file": "annalist/read.py",
@@ -40,7 +40,7 @@
     {
       "file": "annalist/files.py",
       "function": "write_atomic",
-      "fingerprint": "3510cae332ae5a78",
+      "fingerprint": "d60021ac895ce99a",
       "model": "Killed (a state file is whole or absent)"
     },
     {
