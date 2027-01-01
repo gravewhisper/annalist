@@ -297,7 +297,7 @@ def digest(run, stage):
         if key:
             h.update(f"{rel}#{key} {json.dumps(read_json(path, {}).get(key), sort_keys=True)}\n".encode())
             continue
-        files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path] if path.exists() else []
+        files = sorted(p for p in path.rglob("*") if p.is_file() and p.suffix != ".tmp") if path.is_dir() else [path] if path.exists() else []
         h.update(f"{rel}:{len(files)}\n".encode())
         for f in files:
             h.update(f"{f.relative_to(run.workdir)} {file_digest(f)}\n".encode())
