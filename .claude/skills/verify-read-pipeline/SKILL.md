@@ -43,7 +43,7 @@ Assumptions, each confirmed in the code at the sync commit:
   - `kb` changes only in `save_checked`, after the check has finished.
 
   So the model treats extract and check as separate atomic steps. These functions are in the coverage record, so a change that adds a write shows as drift.
-- **A state file is whole or absent after a kill.** `files.write_atomic` writes a `.tmp` file, then calls `os.replace`.
+- **A state file is whole or absent after a kill.** `files.write_atomic` writes a `.tmp` file of its own, then calls `os.replace`. A kill can leave that file behind; `state_paths` never matches it.
 - **A rerun loads every state file as checked** (`load_states`).
 - **Every extract may return a different reply.** The model does not rely on the reply cache to repeat a reply.
 
