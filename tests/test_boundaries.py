@@ -93,6 +93,13 @@ class DetectVolumesTest(unittest.TestCase):
         docs = [chapter(f"Chapter {n}") for n in (1, 2, 3, 1, 2, 3)]
         self.assertEqual(volumes_of(docs), ("numbering", [("Book 1", 1, 3), ("Book 2", 4, 6)]))
 
+    def test_a_sample_of_the_next_book_at_the_end_is_no_volume(self):
+        chapters = lambda *counts: [(f"Chapter {n}", [STORY]) for count in counts for n in range(1, count + 1)]
+        self.assertEqual(volumes_of(chapters(12, 2))[0], "whole-book")
+        self.assertEqual(volumes_of(chapters(12, 1))[0], "whole-book")
+        self.assertEqual(volumes_of(chapters(12, 10, 2)), ("numbering", [("Book 1", 1, 12), ("Book 2", 13, 24)]))
+        self.assertEqual(volumes_of(chapters(12, 3, 4)), ("numbering", [("Book 1", 1, 12), ("Book 2", 13, 15), ("Book 3", 16, 19)]))
+
     def test_a_numbering_typo_is_not_a_restart(self):
         docs = [chapter(f"{n} Title") for n in (1, 2, 3, 4, 3, 6)]
         self.assertEqual(volumes_of(docs)[0], "whole-book")
