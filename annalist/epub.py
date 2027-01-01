@@ -4,6 +4,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+from collections import Counter
 from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 from pathlib import Path
@@ -194,6 +195,8 @@ def strip_gutenberg(blocks):
 
 
 HEADING_WORDS = 12
+OPENING_WORDS = 8
+FILE_CODE = re.compile(r"(?=[^\W_]*\d)(?=[^\W_]*[^\W\d_])[^\W_]+|(?=\S*_)\S+|[a-z]+[A-Z][^\W_]*")
 
 
 def toc_labels(entries, out=None):
@@ -240,14 +243,14 @@ def split_documents(docs, labels, min_words):
 
 
 def contents_titles(entries):
-    """The contents' title for each document: a chapter's own entry before that of a part that opens in the same file."""
+    """The contents' title for each document, from a chapter's own entry and from a part that opens in the same file."""
     leaves, parts, todo = {}, {}, list(entries)
     while todo:
         e = todo.pop(0)
         if e.href and e.label:
             (parts if e.children else leaves).setdefault(e.href, e.label)
         todo[:0] = e.children
-    return {**parts, **leaves}
+    return leaves, parts
 
 
 def title_words(text):
@@ -259,21 +262,35 @@ def agree(title, label):
     return bool(title.strip() and label.strip()) and (title in label or label in title)
 
 
-def chapter_titles(chapters, contents):
+def file_code(title):
+    """Whether a file's title is a name for the file, such as "c7J", "ch022" or "The_Moor-5", and not for the chapter."""
+    return bool(FILE_CODE.fullmatch(title)) and not re.fullmatch(r"chapter\d+", title, re.I)
+
+
+def opening(paragraphs):
+    """A chapter's heading, or its first words when it opens without one."""
+    words = paragraphs[0].split() if paragraphs else []
+    return " ".join(words) if len(words) <= HEADING_WORDS else " ".join(words[:OPENING_WORDS]).rstrip(" .,;:\u2014\u2026-") + "\u2026"
+
+
+def chapter_titles(chapters, leaves, parts):
     """chapters: (href, the file's title, paragraphs). Some epubs give every file the book's title, or a code, so the contents
-    come first, and a file's title is trusted for a chapter they leave out only when the other files' titles match them."""
+    come first, and a file's title is trusted for a chapter they leave out only when the other files' titles match them.
+    A part that opens in a chapter's file gives its name only to a chapter without a title of its own. A code is never a title."""
+    contents, uses = {**parts, **leaves}, Counter(title for _, title, _ in chapters)
     listed = [agree(title, contents[href]) for href, title, _ in chapters if href in contents]
-    trusted = 2 * sum(listed) >= len(listed) if listed else len(chapters) < 2 or len({title for _, title, _ in chapters}) > 1
+    trusted = 2 * sum(listed) >= len(listed) if listed else len(chapters) < 2 or len(uses) > 1
     out = []
     for href, title, paragraphs in chapters:
-        label, heading = title if "#" in href else contents.get(href), paragraphs[0]
-        if label:
+        label, heading = title if "#" in href else contents.get(href), paragraphs[0] if paragraphs else ""
+        own = title and not file_code(title)
+        if label and not (own and trusted and uses[title] == 1 and href in parts and href not in leaves):
             unnumbered = re.search(r"[^\W\d]{2}", title) and title_words(label).endswith(title_words(title))
             out.append(title if unnumbered else label)
-        elif title and (trusted or len(heading.split()) > HEADING_WORDS or heading.endswith(".")):
+        elif own and (trusted or not heading or len(heading.split()) > HEADING_WORDS or heading.endswith(".")):
             out.append(title)
         else:
-            out.append(heading[:80])
+            out.append(opening(paragraphs) if title else heading[:80])
     return out
 
 
@@ -336,7 +353,7 @@ def extract_book(epub, min_words=300):
         chapters.append({"index": index, "title": title, "words": words, "href": href})
         named.append((href, title, paragraphs))
         last = paragraphs
-    for chapter, title in zip(chapters, chapter_titles(named, contents_titles(package.toc))):
+    for chapter, title in zip(chapters, chapter_titles(named, *contents_titles(package.toc))):
         chapter["title"] = title
     ending = "the Project Gutenberg end marker" if gutenberg_end else story_end(
         [c["title"] for c in chapters], "\n\n".join(last))

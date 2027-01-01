@@ -113,14 +113,40 @@ class ChapterTitleTest(unittest.TestCase):
             write_epub(Path(tmp) / "book.epub", docs, toc)
             return [c["title"] for c in extract(Path(tmp) / "book.epub", Path(tmp) / "work")[0]]
 
+    def test_a_page_without_text_is_no_error_when_every_page_is_kept(self):
+        docs = [("Cover", []), ("", []), ("Dawn", ["I", STORY])]
+        with tempfile.TemporaryDirectory() as tmp:
+            write_epub(Path(tmp) / "book.epub", docs)
+            self.assertEqual([c["title"] for c in extract_book(Path(tmp) / "book.epub", min_words=0).chapters], ["Cover", "", "Dawn"])
+
     def test_files_that_all_carry_the_books_title_take_their_titles_from_the_contents(self):
         docs = [("The Moor", ["1", STORY]), ("The Moor", ["2", STORY]), ("The Moor", ["EPILOGUE", STORY])]
         toc = [("1: Hounds", "d0.html", []), ("2: The Hall", "d1.html", []), ("Epilogue", "d2.html", [])]
         self.assertEqual(self.titles(docs, toc), ["1: Hounds", "2: The Hall", "Epilogue"])
 
     def test_a_chapter_the_contents_leave_out_takes_its_heading_when_the_files_carry_codes(self):
-        docs = [("c7J", ["PROLOGUE", STORY]), ("cE0", ["[ 1 ]", STORY]), ("c53", [STORY, STORY])]
-        self.assertEqual(self.titles(docs, [("Chapter 1", "d1.html", [])]), ["PROLOGUE", "Chapter 1", "c53"])
+        docs = [("c7J", ["PROLOGUE", STORY]), ("cE0", ["[ 1 ]", STORY]), ("c53", ["EPILOGUE", STORY])]
+        self.assertEqual(self.titles(docs, [("Chapter 1", "d1.html", [])]), ["PROLOGUE", "Chapter 1", "EPILOGUE"])
+
+    def test_a_chapter_that_opens_without_a_heading_goes_by_its_first_words_when_its_file_carries_a_code(self):
+        opening = "The ferry came in late to the weir. Nobody stood at the wheel, and one lamp was lit."
+        for code in ("c53", "cAD", "ch022", "The_Moor-5", "part0007"):
+            self.assertEqual(self.titles([(code, [opening, STORY]), ("cE0", ["1", STORY])], [("Chapter 1", "d1.html", [])]),
+                             ["The ferry came in late to the weir\u2026", "Chapter 1"], code)
+
+    def test_codes_that_differ_give_way_to_the_headings_without_contents(self):
+        self.assertEqual(self.titles([("c3A", ["Prologue", STORY]), ("c5E", ["Chapter One", STORY])]), ["Prologue", "Chapter One"])
+
+    def test_a_short_title_that_is_no_code_stays(self):
+        names = ["1984", "VII", "Chapter12", "McCoy", "Dawn"]
+        self.assertEqual(self.titles([(name, [STORY, STORY]) for name in names]), names)
+
+    def test_a_file_opened_by_a_part_keeps_its_own_title(self):
+        toc = [("Part One", "d0.html", [("1: Hounds", "d1.html", []), ("2: The Hall", "d2.html", [])])]
+        rest = [("1: Hounds", ["1", STORY]), ("2: The Hall", ["2", STORY])]
+        self.assertEqual(self.titles([("Prologue", ["PROLOGUE", STORY]), *rest], toc), ["Prologue", "1: Hounds", "2: The Hall"])
+        self.assertEqual(self.titles([("c53", ["PROLOGUE", STORY]), *rest], toc)[0], "Part One")
+        self.assertEqual(self.titles([("The Moor", ["PROLOGUE", STORY])] + [("The Moor", p) for _, p in rest], toc)[0], "Part One")
 
     def test_a_chapter_the_contents_leave_out_keeps_its_own_title_when_the_others_match_the_contents(self):
         docs = [("1", ["A line set above the chapter", STORY]), ("Postlude", ["A SERIES NAME", STORY])]
